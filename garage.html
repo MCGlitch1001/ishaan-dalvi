@@ -1801,6 +1801,7 @@
                 state.orbit.phi = state.orbit.desiredPhi;
                 state.orbit.radius = state.orbit.desiredRadius;
                 state.orbit.target.copy(state.orbit.desiredTarget);
+                updateCameraFromOrbit();
 
                 // Handle resize fluidly
                 window.addEventListener('resize', () => {
@@ -1833,7 +1834,19 @@
         }
 
         let garageRafId = null;
-        let isParentVisible = (window.self === window.top);
+        let isParentVisible = true;
+
+        function updateCameraFromOrbit() {
+            const o = state.orbit;
+            if (!state.camera) return;
+            const sinPhi = Math.sin(o.phi);
+            state.camera.position.set(
+                o.target.x + o.radius * sinPhi * Math.sin(o.theta),
+                o.target.y + o.radius * Math.cos(o.phi),
+                o.target.z + o.radius * sinPhi * Math.cos(o.theta)
+            );
+            state.camera.lookAt(o.target);
+        }
 
         window.addEventListener('message', (e) => {
             if (e.data && e.data.type === 'garage-visibility') {
@@ -1870,13 +1883,7 @@
             o.radius += (o.desiredRadius - o.radius) * damp;
             o.target.lerp(o.desiredTarget, damp);
 
-            const sinPhi = Math.sin(o.phi);
-            state.camera.position.set(
-                o.target.x + o.radius * sinPhi * Math.sin(o.theta),
-                o.target.y + o.radius * Math.cos(o.phi),
-                o.target.z + o.radius * sinPhi * Math.cos(o.theta)
-            );
-            state.camera.lookAt(o.target);
+            updateCameraFromOrbit();
 
             // Spin showcase turntables gently
             if (state.spinEnabled) {
