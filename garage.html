@@ -1574,7 +1574,8 @@
             window.addEventListener('wheel', (e) => {
                 e.preventDefault();
                 if (isEmbedded && !e.ctrlKey && !e.metaKey) {
-                    window.parent.postMessage({ type: 'garage-scroll', deltaY: e.deltaY }, '*');
+                    const dy = e.deltaMode === 1 ? e.deltaY * 16 : (e.deltaMode === 2 ? e.deltaY * window.innerHeight : e.deltaY);
+                    window.parent.postMessage({ type: 'garage-scroll', deltaY: dy }, '*');
                     return;
                 }
                 o.desiredRadius = THREE.MathUtils.clamp(o.desiredRadius + e.deltaY * 0.009, 6.2, 24.0);
