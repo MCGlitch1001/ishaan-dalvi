@@ -23,28 +23,31 @@
 
 `index.html` is managed via an automated section splitting and reassembly system (`scripts/html_sections.py`) so agents can inspect, preview, and edit individual page sections without loading the entire 130KB+ document.
 
-### Mandatory Section-First Rules for AI Agents
-1. **Do NOT read `index.html` in its entirety by default.** Treat `sections/` as the primary working surface for page sections.
-2. **Identify the relevant section first**: Run `python3 scripts/html_sections.py status` (or inspect `sections/manifest.json`) to map your task to the appropriate section file:
-   - `sections/01-hero-card.html` — Hero Monolith (`<main>` / `#hero-card`)
-   - `sections/02-selected-software.html` — Selected Software Marquee (`aria-label="Selected Software"`)
-   - `sections/03-bio-engineering-nature.html` — 3D Food Forest (`#food-forest-section`)
-   - `sections/04-off-road-and-trails.html` — Off-Road & Trails Photo Gallery (`aria-label="Off-Road and Trails"`)
-   - `sections/05-footer.html` — Minimal Footer (`<footer>`)
-3. **Read only the target section file** (each file includes the actual section in the centre, flanked by black contextual placeholder areas above and below showing the previous/next section's element descriptor and boundary text).
-4. **Inspect neighbouring sections for transitions/interactions**: When a task involves cross-section transitions, spacing, scroll-reveal timing, or shared interactions, also read the adjacent section file(s) in `sections/`.
-5. **Edit inside the split markers and reassemble**:
-   - Make section HTML edits **only** between `<!-- SECTION_SPLIT:BEGIN id="..." -->` and `<!-- SECTION_SPLIT:END id="..." -->` in the relevant `sections/*.html` file.
-   - For shared `<head>` styles, global overlays (`#project-modal`, `#toast-message`), or `<script>` logic, edit the corresponding file in `sections/_shared/`.
-   - After editing, reassemble and verify `index.html`:
-     ```bash
-     python3 scripts/html_sections.py reassemble
-     python3 scripts/html_sections.py verify
-     ```
-   - If `index.html` was edited directly outside this workflow, re-sync the split files with:
+### Mandatory Section-First Workflow (Separate → Edit → Rejoin)
+1. **Separate / Sync Before Work**:
+   - Whenever `index.html` has been updated (for example, after `git pull`), separate it into section files first:
      ```bash
      python3 scripts/html_sections.py split
      ```
+   - Run `python3 scripts/html_sections.py status` (or inspect `sections/manifest.json`) to map your task to the appropriate section file:
+     - `sections/01-hero-card.html` — Hero Monolith (`<main>` / `#hero-card`)
+     - `sections/02-selected-software.html` — Selected Software Marquee (`aria-label="Selected Software"`)
+     - `sections/03-bio-engineering-nature-and-the-garage.html` — 3D Food Forest & The Garage (`#food-forest-section`)
+     - `sections/04-off-road-and-trails.html` — Off-Road & Trails Photo Gallery (`aria-label="Off-Road and Trails"`)
+     - `sections/05-footer.html` — Minimal Footer (`<footer>`)
+2. **Do NOT read `index.html` in its entirety by default.** Read only the target section file in `sections/` (each file includes the actual section in the centre, flanked by black contextual placeholder areas above and below showing the previous/next section's element descriptor and boundary text).
+3. **Inspect neighbouring sections for transitions/interactions**: When a task involves cross-section transitions, spacing, scroll-reveal timing, or shared interactions, also read the adjacent section file(s) in `sections/`.
+4. **Edit inside the split markers**:
+   - Make section HTML edits **only** between `<!-- SECTION_SPLIT:BEGIN id="..." -->` and `<!-- SECTION_SPLIT:END id="..." -->` in the relevant `sections/*.html` file.
+   - For shared `<head>` styles, global overlays (`#project-modal`, `#toast-message`), or `<script>` logic, edit the corresponding file in `sections/_shared/`.
+5. **Rejoin & Verify After Work (Mandatory)**:
+   - After completing any edits to `sections/`, **always** rejoin all sections back into `index.html` and verify integrity before committing:
+     ```bash
+     python3 scripts/html_sections.py reassemble
+     python3 scripts/html_sections.py verify
+     python3 scripts/html_sections.py reassemble --check
+     ```
+   - Never leave `index.html` out of sync with `sections/`.
 
 ---
 
@@ -55,4 +58,10 @@
 | 2026-11-19 | Antigravity | Created `facts.md`, Created `agents.md` | Extracted and documented all facts from `index.html` into `facts.md`. Established `agents.md` with guidelines requiring updates upon file modification. |
 | 2026-11-20 | Antigravity | Updated `index.html`, `facts.md`, `agents.md`; Created `llms.txt`, `_headers`, `_redirects`, `robots.txt`, `sitemap.xml` | Implemented Generative Engine Optimization (GEO) and entity verification. Added JSON-LD schema with `sameAs`, bi-directional GitHub/Dalvi links, `/llms.txt` markdown context file, fact-dense neutral copy, and Cloudflare Pages hosting optimizations (security/cache headers, redirects, AI-friendly robots.txt, sitemap). |
 | 2026-11-20 | Antigravity | Updated `index.html`, `llms.txt`, `facts.md`, `agents.md` | Anchored commercial work explicitly to legal business entity Dalvi Consultancy across the portfolio hero, footer, Schema.org Organization JSON-LD, and `/llms.txt`. |
+| 2026-11-22 | Gemini | Updated `index.html`, `agents.md`; Created `garage-bikes.js` | Made the 3D Food Forest smoothly expand to full screen (`100vw × 100vh`) when fully zoomed in without WebGL framebuffer reallocation. Added a seamless full-width **The Garage** section directly beneath the garden displaying both procedural 3D voxel bikes (**Hero Impulse** and **Kawasaki KLX 230R**) spinning on illuminated turntables inside a single shared `WebGLRenderer`. Added full lazy-loading (on-demand Three.js + `garage-bikes.js` via `IntersectionObserver`), off-screen/hidden render-loop pausing, InstancedMesh batching for 748+ forest terrain/bund meshes, and mobile-adaptive voxel resolution, shadow, and DPR caps. |
+| 2026-11-22 | Gemini | Updated `garage-bikes.js`, `index.html`, `agents.md` | Fixed washed-out bike colors in Three.js r128 by converting sRGB hex material/instance colors to linear (`.convertSRGBToLinear()`) and rebalancing garage studio lighting, exposure (`0.96`), and per-material `envMapIntensity`. Upgraded the 3D Food Forest scroll track (`440vh`) to a 3-phase curve: zoom in & expand to full screen (`0–36%`), hold in 1st-person interactive clearing (`36–68%`), and smoothly zoom back out into its framed glass card (`68–100%`) before entering The Garage. |
+| 2026-11-22 | Gemini | Updated `garage-bikes.js`, `index.html`, `agents.md` | Combined both spinning bikes (**Hero Impulse** & **Kawasaki KLX 230R**) into a single unified plain-black (`#000000`) 3D room (removing split-screen scissor viewports, cyan rings, and bay dividers). Updated the 3D Food Forest scroll transition to silently swap the sticky backdrop from transparent (blue halftone) to solid `#000000` while at 100% full screen (`rawProgress >= 0.50`), so zooming back out transitions cleanly straight into the plain-black garage without exposing the blue background again. |
+| 2026-11-24 | Gemini | Updated `garage-bikes.js`, `index.html`, `agents.md` | Recreated The Garage 3D backdrop as a batched `InstancedMesh` voxel-style motorcycle workshop (interlocking tiled floor, staggered cinder-block back wall, steel I-beams, overhead LED shop lights, red rolling tool chest, pegboard with tools, fuel jerrycan, spare knobby tires, shelving rack with oil bottles & MX helmet, paddock stand, and spinning voxel turntable plinths). Mounted a clickable 3D-wall-anchored **DirtShack.in** logo sign (`https://dirtshack.in`) inside a neon-lime voxel frame with raycast fallback. Locked both bikes (**Hero Impulse** & **Kawasaki KLX 230R**) into mirror-synced opposite-direction rotation via a shared phase for both auto-spin and horizontal drag. |
+| 2026-11-24 | Gemini | Updated `garage-bikes.js`, `index.html`, `agents.md`; Created `dirtshack-logo-wide.png` | Fixed floating bikes on the voxel stands via per-instance world-space grounding (`computeInstancedMinY`) + contact shadow decals. Saved the exact full uncropped wide DirtShack logo (`dirtshack-logo-wide.png`, 1371×200) and rendered it as-is across the back garage wall as a clickable wallpaper (`https://dirtshack.in`). Replaced the 2D shrinking-window transition with a real transparent 3D architectural window cutout in the voxel garage back wall (`alpha: true` WebGLRenderer + surround occluders) and a smoothly damped 3D camera backwards dolly (`window.setGaragePullbackProgress`) that pulls directly backwards away from the corner window into the wide garage bay while keeping the live 3D Food Forest permanently visible through the glass. |
 | 2026-11-27 | Antigravity | Created `scripts/html_sections.py`, `sections/` (`01-hero-card.html`..`05-footer.html`, `manifest.json`, `_shared/`); Updated `agents.md` | Built automatic HTML section splitting & lossless reassembly system with contextual black prev/next section placeholders and documented the section-first workflow in `agents.md`. |
+| 2026-11-27 | Antigravity | Merged `origin/main` (`dad4a33`); Re-split `index.html` into `sections/`; Updated `agents.md` | Pulled remote garage updates, re-split `index.html` (updating section 3 to `03-bio-engineering-nature-and-the-garage.html`), and updated `agents.md` to enforce separating before work and rejoining/verifying after work. |
