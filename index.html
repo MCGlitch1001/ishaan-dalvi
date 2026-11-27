@@ -3133,7 +3133,24 @@
         return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
       }
 
-      // Pause 3D Garden loop whenever off-screen or tab hidden to save mobile battery & GPU
+      // Pause 3D Garden & Garage loops whenever off-screen or tab hidden to save mobile battery & GPU
+      const garageIframe = garageStageLayer ? garageStageLayer.querySelector('iframe') : null;
+      let lastGarageVisible = null;
+      function setGarageIframeActive(active) {
+        if (lastGarageVisible === active) return;
+        lastGarageVisible = active;
+        if (garageIframe && garageIframe.contentWindow) {
+          garageIframe.contentWindow.postMessage({ type: 'garage-visibility', visible: active }, '*');
+        }
+      }
+      if (garageIframe) {
+        garageIframe.addEventListener('load', () => {
+          if (garageIframe.contentWindow) {
+            garageIframe.contentWindow.postMessage({ type: 'garage-visibility', visible: Boolean(lastGarageVisible) }, '*');
+          }
+        });
+      }
+
       let isForestInView = true;
       let forestRafId = null;
       let lastFrameTime = performance.now();
@@ -3143,6 +3160,7 @@
         isForestInView = entries[0].isIntersecting;
         if (!isForestInView) {
           window.__fullscreen3DCovering = false;
+          setGarageIframeActive(false);
         } else if (!document.hidden && forestRafId === null) {
           lastFrameTime = performance.now();
           forestRafId = requestAnimationFrame(animateForest);
@@ -3228,6 +3246,7 @@
         if (typeof window.setGarageRenderActive === 'function') {
           window.setGarageRenderActive(isGarageActive);
         }
+        setGarageIframeActive(isGarageActive);
 
         const garagePullCurrent = (typeof window.getGaragePullbackCurrent === 'function')
           ? window.getGaragePullbackCurrent()

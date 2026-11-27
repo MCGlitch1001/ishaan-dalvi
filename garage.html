@@ -1,0 +1,1908 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>DirtShack — 3D Voxel Motorcycle Garage</title>
+
+    <!-- Tailwind CSS for responsive studio controls and UI -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Inter Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Three.js r128 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+    <style>
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #000000;
+            color: #f8fafc;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            overflow: hidden;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+
+        #canvas-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            background: #000000;
+            overflow: hidden;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            cursor: grab;
+            touch-action: none;
+        }
+
+        canvas:active {
+            cursor: grabbing;
+        }
+
+        /* Seamless edge & footer bridge gradients into pure #000000 */
+        .void-vignette {
+            pointer-events: none;
+            position: absolute;
+            inset: 0;
+            background:
+                linear-gradient(to top, #000000 0%, rgba(0, 0, 0, 0.55) 7%, rgba(0, 0, 0, 0) 19%),
+                linear-gradient(to bottom, #000000 0%, rgba(0, 0, 0, 0.45) 5%, rgba(0, 0, 0, 0) 15%),
+                linear-gradient(to right, #000000 0%, rgba(0, 0, 0, 0) 8%, rgba(0, 0, 0, 0) 92%, #000000 100%);
+        }
+
+        .glass-panel {
+            background: rgba(8, 10, 14, 0.72);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.09);
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
+        }
+
+        .btn-active-cyan {
+            background: rgba(0, 229, 255, 0.16);
+            border-color: rgba(0, 229, 255, 0.55);
+            color: #67f3ff;
+        }
+
+        .btn-active-lime {
+            background: rgba(163, 230, 53, 0.16);
+            border-color: rgba(163, 230, 53, 0.55);
+            color: #bef264;
+        }
+    </style>
+</head>
+<body class="bg-black text-slate-100 antialiased">
+
+    <!-- Main 3D Viewport Container -->
+    <div id="canvas-container">
+        <!-- Seamless black void vignette so the diorama melts into page & footer -->
+        <div class="void-vignette"></div>
+
+        <!-- Subtle Loading Overlay -->
+        <div id="loader" class="absolute inset-0 z-30 flex flex-col items-center justify-center bg-black transition-opacity duration-700">
+            <div class="w-10 h-10 rounded-full border-2 border-cyan-400/20 border-t-cyan-400 animate-spin mb-3"></div>
+            <p class="text-xs tracking-[0.22em] uppercase text-slate-400 font-medium">Building Voxel Workshop...</p>
+        </div>
+
+        <!-- Top-Left Minimal Badge + Show/Hide Controls -->
+        <div class="absolute top-3 left-3 sm:top-5 sm:left-5 z-20 flex items-center gap-2">
+            <div id="hud-badge" class="glass-panel rounded-xl px-3.5 py-2 flex items-center gap-2.5 transition-opacity duration-300">
+                <span class="w-2 h-2 rounded-full bg-lime-400 shadow-[0_0_10px_#a3e635]"></span>
+                <div class="leading-tight">
+                    <div class="text-xs font-semibold tracking-wide text-white">DIRTSHACK GARAGE</div>
+                    <div class="text-[10px] text-slate-400">Drag to orbit &middot; Scroll to zoom</div>
+                </div>
+            </div>
+
+            <button id="toggle-hud-btn"
+                class="glass-panel rounded-xl px-3 py-2 text-xs font-medium text-slate-300 hover:text-white hover:border-white/25 transition-all cursor-pointer"
+                title="Toggle Preview Controls">
+                Hide UI
+            </button>
+        </div>
+
+        <!-- Status Toast (Non-blocking notification instead of alert) -->
+        <div id="toast" class="pointer-events-none opacity-0 translate-y-2 transition-all duration-300 absolute top-16 left-1/2 -translate-x-1/2 z-30 glass-panel rounded-xl px-4 py-2 text-xs text-cyan-200 border-cyan-400/30">
+        </div>
+
+        <!-- Bottom Studio Control Bar (Hideable for clean website embedding) -->
+        <div id="studio-controls" class="absolute bottom-3 left-1/2 -translate-x-1/2 sm:bottom-5 z-20 w-[94vw] max-w-3xl transition-all duration-300">
+            <div class="glass-panel rounded-2xl p-2 sm:p-2.5 flex flex-wrap items-center justify-between gap-2">
+                <!-- Camera Framing Presets -->
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <button data-cam="hero" class="cam-btn btn-active-cyan px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-medium border border-white/10 transition-all cursor-pointer">
+                        Hero Wide
+                    </button>
+                    <button data-cam="bikes" class="cam-btn px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-medium text-slate-300 border border-white/10 hover:border-white/25 transition-all cursor-pointer">
+                        Turntables
+                    </button>
+                    <button data-cam="window" class="cam-btn px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-medium text-slate-300 border border-white/10 hover:border-white/25 transition-all cursor-pointer">
+                        Food Forest
+                    </button>
+                    <button data-cam="tools" class="cam-btn px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-medium text-slate-300 border border-white/10 hover:border-white/25 transition-all cursor-pointer">
+                        Workshop Bench
+                    </button>
+                </div>
+
+                <!-- Divider -->
+                <div class="hidden md:block h-5 w-px bg-white/10"></div>
+
+                <!-- Scene Toggles -->
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <button id="toggle-bikes-btn" class="btn-active-lime px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-medium border border-white/10 transition-all cursor-pointer"
+                        title="Toggle placeholder voxel Hero Impulse & Kawasaki KLX 230R to inspect empty bike slots">
+                        Bikes: Preview
+                    </button>
+                    <button id="toggle-spin-btn" class="btn-active-cyan px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-medium border border-white/10 transition-all cursor-pointer">
+                        Spin: On
+                    </button>
+                    <button id="toggle-mood-btn" class="px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-medium text-slate-300 border border-white/10 hover:border-white/25 transition-all cursor-pointer">
+                        Light: Shop
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * ============================================================================
+         * DIRTSHACK 3D VOXEL MOTORCYCLE GARAGE
+         * ============================================================================
+         * Architecture overview:
+         *  - Pure black (#000000) void background + matching FogExp2 so edges dissolve
+         *    seamlessly into dark websites and footer bridges.
+         *  - Tri-bay architectural layout on the back wall:
+         *      [Left Bay]   : 4-pane steel-framed window looking into sunlit 3D voxel
+         *                     food forest + spare knobby dirt-bike tires & jerrycans.
+         *      [Center Bay] : Clean cinder-block backdrop with illuminated non-voxel
+         *                     DirtShack logo plaque (loads real PNG + crisp fallback).
+         *      [Right Bay]  : Red rolling tool chest, illuminated tool pegboard,
+         *                     heavy steel shelving with oil bottles & voxel MX helmet.
+         *  - Clean central/lower-middle showcase area with 2 glowing Glacier Cyan
+         *    turntables (`turntableLeft` & `turntableRight`) ready to mount your
+         *    custom 3D bike models via `window.DirtShackGarage.mountLeftBike(obj)`
+         *    and `window.DirtShackGarage.mountRightBike(obj)`.
+         * ============================================================================
+         */
+
+        const LOGO_URL = 'https://dirtshack.in/assets/img/logo-light-h.png';
+
+        // Global scene state
+        const state = {
+            scene: null,
+            camera: null,
+            renderer: null,
+            clock: new THREE.Clock(),
+            turntableLeft: null,
+            turntableRight: null,
+            leftBikeMount: null,
+            rightBikeMount: null,
+            placeholderBikes: { left: null, right: null },
+            spinEnabled: true,
+            showPlaceholderBikes: true,
+            lightingMode: 'shop', // 'shop' | 'cyber' | 'night'
+            hudVisible: true,
+            lights: {},
+            animatedParticles: null,
+            animatedLeaves: [],
+            signHaloMat: null,
+            // Smooth Orbit Camera Controller State
+            orbit: {
+                target: new THREE.Vector3(0, 2.35, -0.35),
+                desiredTarget: new THREE.Vector3(0, 2.35, -0.35),
+                theta: 0.0,            // Horizontal angle (radians)
+                desiredTheta: 0.0,
+                phi: 1.37,             // Vertical angle from +Y axis
+                desiredPhi: 1.37,
+                radius: 15.2,
+                desiredRadius: 15.2,
+                isDragging: false,
+                prevX: 0,
+                prevY: 0,
+                pinchDist: 0
+            }
+        };
+
+        // Shared geometry & material caches for snappy performance
+        const boxGeoCache = new Map();
+        const matCache = new Map();
+
+        function getBoxGeo(w, h, d) {
+            const key = `${w.toFixed(3)}_${h.toFixed(3)}_${d.toFixed(3)}`;
+            if (!boxGeoCache.has(key)) {
+                boxGeoCache.set(key, new THREE.BoxGeometry(w, h, d));
+            }
+            return boxGeoCache.get(key);
+        }
+
+        function getMat(color, opts = {}) {
+            const r = opts.roughness !== undefined ? opts.roughness : 0.78;
+            const m = opts.metalness !== undefined ? opts.metalness : 0.12;
+            const e = opts.emissive !== undefined ? opts.emissive : 0x000000;
+            const ei = opts.emissiveIntensity !== undefined ? opts.emissiveIntensity : 0;
+            const tr = opts.transparent ? 1 : 0;
+            const op = opts.opacity !== undefined ? opts.opacity : 1;
+            const key = `${color}_${r}_${m}_${e}_${ei}_${tr}_${op}`;
+            if (!matCache.has(key)) {
+                matCache.set(key, new THREE.MeshStandardMaterial({
+                    color,
+                    roughness: r,
+                    metalness: m,
+                    emissive: e,
+                    emissiveIntensity: ei,
+                    transparent: !!opts.transparent,
+                    opacity: op
+                }));
+            }
+            return matCache.get(key);
+        }
+
+        /**
+         * Helper to add a crisp voxel block into a parent group.
+         */
+        function addVoxel(parent, w, h, d, x, y, z, color, opts = {}) {
+            const mesh = new THREE.Mesh(getBoxGeo(w, h, d), getMat(color, opts));
+            mesh.position.set(x, y, z);
+            if (opts.rx) mesh.rotation.x = opts.rx;
+            if (opts.ry) mesh.rotation.y = opts.ry;
+            if (opts.rz) mesh.rotation.z = opts.rz;
+            mesh.castShadow = opts.castShadow !== undefined ? opts.castShadow : true;
+            mesh.receiveShadow = opts.receiveShadow !== undefined ? opts.receiveShadow : true;
+            parent.add(mesh);
+            return mesh;
+        }
+
+        /**
+         * Non-blocking toast feedback banner
+         */
+        let toastTimer = null;
+        function showToast(msg) {
+            const el = document.getElementById('toast');
+            if (!el) return;
+            el.textContent = msg;
+            el.classList.remove('opacity-0', 'translate-y-2');
+            el.classList.add('opacity-100', 'translate-y-0');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                el.classList.add('opacity-0', 'translate-y-2');
+                el.classList.remove('opacity-100', 'translate-y-0');
+            }, 2400);
+        }
+
+        // =========================================================================
+        // 1. INTERLOCKING TILED GARAGE FLOOR (InstancedMesh for crisp 60fps detail)
+        // =========================================================================
+        function buildInterlockingFloor(scene) {
+            const floorGroup = new THREE.Group();
+            const tileSize = 0.62;
+            const gap = 0.04;
+            const step = tileSize + gap;
+            const cols = 34; // X span (~22.4 units)
+            const rows = 20; // Z span (~13.2 units)
+
+            // Dark sub-floor base fading into black void
+            const baseGeo = new THREE.PlaneGeometry(34, 24);
+            const baseMat = new THREE.MeshStandardMaterial({
+                color: 0x050608,
+                roughness: 0.92,
+                metalness: 0.1
+            });
+            const baseMesh = new THREE.Mesh(baseGeo, baseMat);
+            baseMesh.rotation.x = -Math.PI / 2;
+            baseMesh.position.set(0, -0.04, 1.2);
+            baseMesh.receiveShadow = true;
+            floorGroup.add(baseMesh);
+
+            // Individual interlocking tiles
+            const totalTiles = cols * rows;
+            const tileGeo = new THREE.BoxGeometry(tileSize, 0.07, tileSize);
+            const tileMat = new THREE.MeshStandardMaterial({
+                color: 0xffffff,
+                roughness: 0.56,
+                metalness: 0.18
+            });
+
+            const instancedTiles = new THREE.InstancedMesh(tileGeo, tileMat, totalTiles);
+            instancedTiles.receiveShadow = true;
+
+            const dummy = new THREE.Object3D();
+            const color = new THREE.Color();
+            let idx = 0;
+
+            for (let gx = 0; gx < cols; gx++) {
+                for (let gz = 0; gz < rows; gz++) {
+                    const x = (gx - (cols - 1) / 2) * step;
+                    const z = -4.8 + gz * step;
+
+                    // Soft radial fade-out at outer left/right/front edges so floor dissolves into #000000
+                    const edgeX = Math.max(0, (Math.abs(x) - 8.2) / 3.4);
+                    const edgeZ = Math.max(0, (z - 4.4) / 3.2);
+                    const fade = Math.min(1, Math.sqrt(edgeX * edgeX + edgeZ * edgeZ));
+
+                    // Slight bevel height micro-variation for tactile garage tile feel
+                    const hOffset = ((gx + gz) % 2 === 0) ? 0.0 : -0.005;
+                    dummy.position.set(x, -0.035 + hOffset, z);
+                    dummy.scale.set(1, 1, 1);
+                    dummy.updateMatrix();
+                    instancedTiles.setMatrixAt(idx, dummy.matrix);
+
+                    // Subtle showroom perimeter accent line in dark cyan/slate
+                    const isShowcaseBorder =
+                        ((Math.abs(x) > 5.7 && Math.abs(x) < 6.4 && z > -1.3 && z < 4.1) ||
+                         (Math.abs(x) <= 6.4 && ((z > 3.55 && z < 4.15) || (z > -1.5 && z < -0.95))));
+
+                    if (isShowcaseBorder && fade < 0.45) {
+                        color.setHex(0x163944); // Muted glacier-cyan inlaid garage tile border
+                    } else if ((gx + gz) % 2 === 0) {
+                        color.setHex(0x1c2028);
+                    } else {
+                        color.setHex(0x14171d);
+                    }
+
+                    // Dissolve outer tiles smoothly toward pure black
+                    color.lerp(new THREE.Color(0x000000), Math.min(0.96, fade * 1.15));
+                    instancedTiles.setColorAt(idx, color);
+                    idx++;
+                }
+            }
+
+            instancedTiles.instanceMatrix.needsUpdate = true;
+            if (instancedTiles.instanceColor) instancedTiles.instanceColor.needsUpdate = true;
+            floorGroup.add(instancedTiles);
+
+            // Subtle Glacier Cyan recessed floor accent strips flanking the showcase bay
+            addVoxel(floorGroup, 0.06, 0.02, 5.2, -6.05, 0.006, 1.3, 0x00e5ff, {
+                emissive: 0x00e5ff, emissiveIntensity: 1.15, roughness: 0.2, castShadow: false
+            });
+            addVoxel(floorGroup, 0.06, 0.02, 5.2, 6.05, 0.006, 1.3, 0x00e5ff, {
+                emissive: 0x00e5ff, emissiveIntensity: 1.15, roughness: 0.2, castShadow: false
+            });
+
+            scene.add(floorGroup);
+        }
+
+        // =========================================================================
+        // 2. CONCRETE CINDER-BLOCK BACK WALL + 4-PANE WINDOW CUTOUT + STEEL I-BEAMS
+        // =========================================================================
+        function buildArchitecture(scene) {
+            const archGroup = new THREE.Group();
+            const wallZ = -5.0;
+
+            // Window cutout coordinates on the left-back wall
+            const winMinX = -8.7;
+            const winMaxX = -4.2;
+            const winMinY = 1.95;
+            const winMaxY = 5.55;
+
+            // Build staggered voxel cinder-block wall using InstancedMesh
+            const blockW = 0.88;
+            const blockH = 0.44;
+            const blockD = 0.42;
+            const mortar = 0.04;
+            const stepX = blockW + mortar;
+            const stepY = blockH + mortar;
+
+            const blockPositions = [];
+            for (let row = 0; row < 16; row++) {
+                const y = blockH / 2 + row * stepY;
+                const stagger = (row % 2 === 1) ? stepX * 0.5 : 0;
+                for (let col = -12; col <= 12; col++) {
+                    const x = col * stepX + stagger;
+                    if (Math.abs(x) > 11.2) continue;
+
+                    // Leave clean cutout for the 4-pane window
+                    const inWinX = (x + blockW * 0.45 > winMinX) && (x - blockW * 0.45 < winMaxX);
+                    const inWinY = (y + blockH * 0.45 > winMinY) && (y - blockH * 0.45 < winMaxY);
+                    if (inWinX && inWinY) continue;
+
+                    blockPositions.push({ x, y, row, col });
+                }
+            }
+
+            const blockGeo = new THREE.BoxGeometry(blockW, blockH, blockD);
+            const blockMat = new THREE.MeshStandardMaterial({
+                color: 0xffffff,
+                roughness: 0.92,
+                metalness: 0.04
+            });
+            const wallInst = new THREE.InstancedMesh(blockGeo, blockMat, blockPositions.length);
+            wallInst.castShadow = true;
+            wallInst.receiveShadow = true;
+
+            const dummy = new THREE.Object3D();
+            const c = new THREE.Color();
+            const palette = [0x363b42, 0x3c4149, 0x31363d, 0x414750, 0x2d3238];
+
+            blockPositions.forEach((bp, i) => {
+                // Subtle depth jitter gives authentic blocky cinder-block relief
+                const zJitter = ((bp.row * 7 + bp.col * 13) % 5 - 2) * 0.008;
+                dummy.position.set(bp.x, bp.y, wallZ + zJitter);
+                dummy.updateMatrix();
+                wallInst.setMatrixAt(i, dummy.matrix);
+
+                const baseHex = palette[Math.abs(bp.row * 11 + bp.col * 3) % palette.length];
+                c.setHex(baseHex);
+
+                // Darken outer edges of wall so they dissolve cleanly into black void
+                const edgeFade = Math.max(0, (Math.abs(bp.x) - 8.8) / 2.6);
+                const topFade = Math.max(0, (bp.y - 6.5) / 1.4);
+                const totalFade = Math.min(0.95, Math.max(edgeFade, topFade));
+                c.lerp(new THREE.Color(0x000000), totalFade);
+                wallInst.setColorAt(i, c);
+            });
+
+            wallInst.instanceMatrix.needsUpdate = true;
+            if (wallInst.instanceColor) wallInst.instanceColor.needsUpdate = true;
+            archGroup.add(wallInst);
+
+            // Dark mortar backing behind cinder blocks (with matching cutout for the window!)
+            const mortarMat = getMat(0x16191e, { roughness: 0.95, metalness: 0.0 });
+            // Right of window
+            const mRight = new THREE.Mesh(getBoxGeo(15.6, 7.6, 0.14), mortarMat);
+            mRight.position.set(3.6, 3.8, wallZ - 0.18);
+            archGroup.add(mRight);
+            // Left of window
+            const mLeft = new THREE.Mesh(getBoxGeo(2.8, 7.6, 0.14), mortarMat);
+            mLeft.position.set(-10.1, 3.8, wallZ - 0.18);
+            archGroup.add(mLeft);
+            // Below window
+            const mBelow = new THREE.Mesh(getBoxGeo(4.8, 2.0, 0.14), mortarMat);
+            mBelow.position.set(-6.45, 0.98, wallZ - 0.18);
+            archGroup.add(mBelow);
+            // Above window
+            const mAbove = new THREE.Mesh(getBoxGeo(4.8, 2.1, 0.14), mortarMat);
+            mAbove.position.set(-6.45, 6.58, wallZ - 0.18);
+            archGroup.add(mAbove);
+
+            // Concrete baseboard & subtle Glacier Cyan wall-wash LED strip in center bay
+            addVoxel(archGroup, 20.6, 0.28, 0.18, 0, 0.14, wallZ + 0.24, 0x22262d, { roughness: 0.85 });
+            addVoxel(archGroup, 7.1, 0.05, 0.06, 0, 0.30, wallZ + 0.27, 0x00e5ff, {
+                emissive: 0x00e5ff, emissiveIntensity: 1.4, roughness: 0.2, castShadow: false
+            });
+
+            // ---------------------------------------------------------------------
+            // 4-PANE STEEL-FRAMED INDUSTRIAL WINDOW
+            // ---------------------------------------------------------------------
+            const winCx = (winMinX + winMaxX) / 2; // -6.45
+            const winCy = (winMinY + winMaxY) / 2; // 3.75
+            const winW = winMaxX - winMinX;        // 4.5
+            const winH = winMaxY - winMinY;        // 3.6
+            const steelColor = 0x1b2028;
+            const steelOpts = { roughness: 0.42, metalness: 0.78 };
+
+            // Outer steel frame + deep industrial sill
+            addVoxel(archGroup, winW + 0.34, 0.20, 0.56, winCx, winMaxY + 0.06, wallZ + 0.02, steelColor, steelOpts);
+            addVoxel(archGroup, winW + 0.42, 0.22, 0.68, winCx, winMinY - 0.06, wallZ + 0.08, 0x252b34, steelOpts); // Sill
+            addVoxel(archGroup, 0.22, winH + 0.12, 0.54, winMinX - 0.06, winCy, wallZ + 0.02, steelColor, steelOpts);
+            addVoxel(archGroup, 0.22, winH + 0.12, 0.54, winMaxX + 0.06, winCy, wallZ + 0.02, steelColor, steelOpts);
+
+            // Inner 4-pane cross mullions (1 vertical + 1 horizontal steel bar)
+            addVoxel(archGroup, 0.14, winH, 0.26, winCx, winCy, wallZ + 0.04, steelColor, steelOpts);
+            addVoxel(archGroup, winW, 0.14, 0.26, winCx, winCy, wallZ + 0.04, steelColor, steelOpts);
+
+            // Subtle reflective glass pane
+            const glassMesh = new THREE.Mesh(
+                new THREE.PlaneGeometry(winW - 0.1, winH - 0.1),
+                new THREE.MeshStandardMaterial({
+                    color: 0xd9f99d,
+                    roughness: 0.12,
+                    metalness: 0.2,
+                    transparent: true,
+                    opacity: 0.09
+                })
+            );
+            glassMesh.position.set(winCx, winCy, wallZ + 0.04);
+            archGroup.add(glassMesh);
+
+            // ---------------------------------------------------------------------
+            // STEEL I-BEAM COLUMNS & OVERHEAD TRUSS GIRDERS
+            // ---------------------------------------------------------------------
+            function buildVerticalIBeam(x, z, height) {
+                const g = new THREE.Group();
+                const col = 0x232933;
+                const opt = { roughness: 0.45, metalness: 0.82 };
+                // Front & back flanges
+                addVoxel(g, 0.44, height, 0.08, 0, height / 2, 0.18, col, opt);
+                addVoxel(g, 0.44, height, 0.08, 0, height / 2, -0.18, col, opt);
+                // Center web
+                addVoxel(g, 0.10, height, 0.32, 0, height / 2, 0, 0x1b2028, opt);
+                // Heavy bolted steel base plate
+                addVoxel(g, 0.64, 0.12, 0.64, 0, 0.06, 0, 0x181c22, opt);
+                // Industrial corner bolts
+                [[-0.24, -0.24], [0.24, -0.24], [-0.24, 0.24], [0.24, 0.24]].forEach(([bx, bz]) => {
+                    addVoxel(g, 0.07, 0.08, 0.07, bx, 0.14, bz, 0x64748b, { roughness: 0.3, metalness: 0.9 });
+                });
+                g.position.set(x, 0, z);
+                archGroup.add(g);
+            }
+
+            // Four columns creating the clean tri-bay symmetry around the central DirtShack wall
+            buildVerticalIBeam(-9.8, wallZ + 0.42, 7.6);
+            buildVerticalIBeam(-3.8, wallZ + 0.42, 7.6);
+            buildVerticalIBeam(3.8, wallZ + 0.42, 7.6);
+            buildVerticalIBeam(9.8, wallZ + 0.42, 7.6);
+
+            // Horizontal main I-beam spanning across the top of the back wall
+            const girderY = 7.45;
+            const gOpt = { roughness: 0.45, metalness: 0.82 };
+            addVoxel(archGroup, 21.2, 0.09, 0.46, 0, girderY + 0.22, wallZ + 0.45, 0x232933, gOpt);
+            addVoxel(archGroup, 21.2, 0.09, 0.46, 0, girderY - 0.22, wallZ + 0.45, 0x232933, gOpt);
+            addVoxel(archGroup, 21.2, 0.36, 0.10, 0, girderY, wallZ + 0.45, 0x1a1f27, gOpt);
+
+            // Overhead forward-extending ceiling rafters (framing the shop lights)
+            [-9.8, -3.8, 3.8, 9.8].forEach(rx => {
+                addVoxel(archGroup, 0.12, 0.34, 8.6, rx, girderY, -0.5, 0x1b2028, gOpt);
+                addVoxel(archGroup, 0.36, 0.08, 8.6, rx, girderY - 0.18, -0.5, 0x232933, gOpt);
+            });
+
+            // Cross beam over the turntable showcase area
+            addVoxel(archGroup, 20.4, 0.26, 0.14, 0, girderY - 0.05, 1.5, 0x1c222a, gOpt);
+            addVoxel(archGroup, 20.4, 0.08, 0.34, 0, girderY - 0.20, 1.5, 0x242b35, gOpt);
+
+            // ---------------------------------------------------------------------
+            // OVERHEAD COOL-WHITE LED SHOP LIGHT BARS
+            // ---------------------------------------------------------------------
+            function buildShopLightBar(x, y, z, length = 3.2, rotY = 0) {
+                const lg = new THREE.Group();
+                // Suspension rods to ceiling girder
+                addVoxel(lg, 0.04, 0.85, 0.04, -length * 0.38, 0.45, 0, 0x475569, { metalness: 0.8, roughness: 0.3, castShadow: false });
+                addVoxel(lg, 0.04, 0.85, 0.04, length * 0.38, 0.45, 0, 0x475569, { metalness: 0.8, roughness: 0.3, castShadow: false });
+                // Matte aluminum housing
+                addVoxel(lg, length, 0.12, 0.24, 0, 0.02, 0, 0x1e242c, { metalness: 0.7, roughness: 0.35, castShadow: false });
+                // Glowing cool-white LED diffuser tube
+                addVoxel(lg, length - 0.12, 0.07, 0.16, 0, -0.05, 0, 0xffffff, {
+                    emissive: 0xeef9ff, emissiveIntensity: 2.2, roughness: 0.1, castShadow: false
+                });
+                lg.position.set(x, y, z);
+                lg.rotation.y = rotY;
+                archGroup.add(lg);
+            }
+
+            // Two hero shop light bars above the left & right turntables
+            buildShopLightBar(-3.2, 6.65, 1.45, 3.6);
+            buildShopLightBar(3.2, 6.65, 1.45, 3.6);
+            // Two rear shop light bars illuminating wall sign & tool bench
+            buildShopLightBar(0.0, 6.72, -2.55, 3.8);
+            buildShopLightBar(6.8, 6.68, -2.55, 3.2);
+
+            scene.add(archGroup);
+        }
+
+        // =========================================================================
+        // 3. BRIGHT GREEN 3D VOXEL FOOD FOREST (VISIBLE THROUGH 4-PANE WINDOW)
+        // =========================================================================
+        function buildFoodForestWindowView(scene) {
+            const forestGroup = new THREE.Group();
+            const cx = -6.45;
+            const winZ = -5.25;
+
+            // Enclosed exterior light-box baffle so bright daylight NEVER leaks into the #000000 outer void!
+            const boxW = 6.2;
+            const boxH = 5.4;
+            const boxD = 6.2;
+            const skyBackMat = new THREE.MeshBasicMaterial({ color: 0xbef264 }); // Warm sunlit lime-sky glow
+            const skySideMat = new THREE.MeshBasicMaterial({ color: 0x86efac });
+            const skyTopMat = new THREE.MeshBasicMaterial({ color: 0xe0f2fe });
+            const baffleOuterMat = new THREE.MeshBasicMaterial({ color: 0x000000, side: THREE.BackSide });
+
+            // Inner sunlit sky walls (visible only from inside looking through the window)
+            const backSky = new THREE.Mesh(new THREE.PlaneGeometry(boxW, boxH), skyBackMat);
+            backSky.position.set(cx, 3.8, winZ - boxD);
+            forestGroup.add(backSky);
+
+            // Gradient sunlight sky canvas for vivid garden atmosphere
+            const skyCanvas = document.createElement('canvas');
+            skyCanvas.width = 256;
+            skyCanvas.height = 256;
+            const sctx = skyCanvas.getContext('2d');
+            const grad = sctx.createLinearGradient(0, 0, 0, 256);
+            grad.addColorStop(0.0, '#7dd3fc');
+            grad.addColorStop(0.45, '#d9f99d');
+            grad.addColorStop(0.75, '#86efac');
+            grad.addColorStop(1.0, '#3f6212');
+            sctx.fillStyle = grad;
+            sctx.fillRect(0, 0, 256, 256);
+            // Warm glowing sun orb in upper-left sky
+            const sunGrad = sctx.createRadialGradient(78, 68, 6, 78, 68, 72);
+            sunGrad.addColorStop(0, 'rgba(255, 253, 224, 1)');
+            sunGrad.addColorStop(0.35, 'rgba(254, 240, 138, 0.75)');
+            sunGrad.addColorStop(1, 'rgba(254, 240, 138, 0)');
+            sctx.fillStyle = sunGrad;
+            sctx.fillRect(0, 0, 256, 256);
+
+            const skyTex = new THREE.CanvasTexture(skyCanvas);
+            backSky.material = new THREE.MeshBasicMaterial({ map: skyTex });
+
+            const leftSky = new THREE.Mesh(new THREE.PlaneGeometry(boxD, boxH), skySideMat);
+            leftSky.rotation.y = Math.PI / 2;
+            leftSky.position.set(cx - boxW / 2, 3.8, winZ - boxD / 2);
+            forestGroup.add(leftSky);
+
+            const rightSky = new THREE.Mesh(new THREE.PlaneGeometry(boxD, boxH), skySideMat);
+            rightSky.rotation.y = -Math.PI / 2;
+            rightSky.position.set(cx + boxW / 2, 3.8, winZ - boxD / 2);
+            forestGroup.add(rightSky);
+
+            const topSky = new THREE.Mesh(new THREE.PlaneGeometry(boxW, boxD), skyTopMat);
+            topSky.rotation.x = Math.PI / 2;
+            topSky.position.set(cx, 3.8 + boxH / 2, winZ - boxD / 2);
+            forestGroup.add(topSky);
+
+            // Pure black outer shell around the diorama so orbiting sideways never reveals floating green walls
+            const outerShell = new THREE.Mesh(
+                new THREE.BoxGeometry(boxW + 0.12, boxH + 0.12, boxD + 0.12),
+                new THREE.MeshBasicMaterial({ color: 0x000000 })
+            );
+            // Put outer black side panels manually so front stays open to the window
+            const blkMat = new THREE.MeshBasicMaterial({ color: 0x000000 });
+            const blkLeft = new THREE.Mesh(new THREE.PlaneGeometry(boxD + 0.2, boxH + 0.2), blkMat);
+            blkLeft.rotation.y = -Math.PI / 2;
+            blkLeft.position.set(cx - boxW / 2 - 0.04, 3.8, winZ - boxD / 2);
+            forestGroup.add(blkLeft);
+
+            const blkRight = new THREE.Mesh(new THREE.PlaneGeometry(boxD + 0.2, boxH + 0.2), blkMat);
+            blkRight.rotation.y = Math.PI / 2;
+            blkRight.position.set(cx + boxW / 2 + 0.04, 3.8, winZ - boxD / 2);
+            forestGroup.add(blkRight);
+
+            const blkBack = new THREE.Mesh(new THREE.PlaneGeometry(boxW + 0.2, boxH + 0.2), blkMat);
+            blkBack.rotation.y = Math.PI;
+            blkBack.position.set(cx, 3.8, winZ - boxD - 0.04);
+            forestGroup.add(blkBack);
+
+            const blkTop = new THREE.Mesh(new THREE.PlaneGeometry(boxW + 0.2, boxD + 0.2), blkMat);
+            blkTop.rotation.x = -Math.PI / 2;
+            blkTop.position.set(cx, 3.8 + boxH / 2 + 0.04, winZ - boxD / 2);
+            forestGroup.add(blkTop);
+
+            // Lush voxel stepped garden terrain
+            addVoxel(forestGroup, boxW, 0.5, boxD, cx, 1.55, winZ - boxD / 2, 0x4d7c0f, { emissive: 0x1a2e05, emissiveIntensity: 0.45, castShadow: false });
+            addVoxel(forestGroup, 4.4, 0.35, 3.2, cx - 0.6, 1.9, winZ - 4.0, 0x65a30d, { emissive: 0x1a2e05, emissiveIntensity: 0.45, castShadow: false });
+            addVoxel(forestGroup, 2.8, 0.4, 2.0, cx + 1.1, 1.95, winZ - 4.8, 0x84cc16, { emissive: 0x243b06, emissiveIntensity: 0.4, castShadow: false });
+
+            // Raised timber food-forest planter bed with leafy greens & voxel fruit
+            addVoxel(forestGroup, 2.2, 0.42, 1.1, cx + 0.5, 2.02, winZ - 1.5, 0x78350f, { castShadow: false });
+            addVoxel(forestGroup, 1.95, 0.14, 0.85, cx + 0.5, 2.24, winZ - 1.5, 0x451a03, { castShadow: false });
+            for (let i = 0; i < 6; i++) {
+                const lx = cx - 0.2 + i * 0.28;
+                addVoxel(forestGroup, 0.24, 0.26, 0.24, lx, 2.42, winZ - 1.5 + (i % 2) * 0.18,
+                    i % 2 === 0 ? 0x22c55e : 0x84cc16, { emissive: 0x15803d, emissiveIntensity: 0.4, castShadow: false });
+            }
+
+            // Voxel Fruit Trees (Canopy + Fruit)
+            function buildVoxelTree(tx, ty, tz, trunkH, scale = 1.0, fruitColor = 0xf59e0b) {
+                const tg = new THREE.Group();
+                addVoxel(tg, 0.32 * scale, trunkH, 0.32 * scale, 0, trunkH / 2, 0, 0x713f12, { castShadow: false });
+                const crown = new THREE.Group();
+                crown.position.set(0, trunkH, 0);
+                // Layered blocky foliage
+                addVoxel(crown, 1.7 * scale, 0.75 * scale, 1.5 * scale, 0, 0.2 * scale, 0, 0x16a34a, { emissive: 0x14532d, emissiveIntensity: 0.55, castShadow: false });
+                addVoxel(crown, 1.3 * scale, 0.75 * scale, 1.2 * scale, 0.15 * scale, 0.78 * scale, 0.1 * scale, 0x4ade80, { emissive: 0x166534, emissiveIntensity: 0.55, castShadow: false });
+                addVoxel(crown, 0.85 * scale, 0.5 * scale, 0.85 * scale, -0.1 * scale, 1.25 * scale, 0, 0xa3e635, { emissive: 0x365314, emissiveIntensity: 0.55, castShadow: false });
+                // Tiny glowing voxel mangoes / citrus fruits
+                addVoxel(crown, 0.2 * scale, 0.2 * scale, 0.2 * scale, 0.55 * scale, 0.15 * scale, 0.72 * scale, fruitColor, { emissive: fruitColor, emissiveIntensity: 0.35, castShadow: false });
+                addVoxel(crown, 0.18 * scale, 0.18 * scale, 0.18 * scale, -0.45 * scale, 0.55 * scale, 0.62 * scale, fruitColor, { emissive: fruitColor, emissiveIntensity: 0.35, castShadow: false });
+                addVoxel(crown, 0.2 * scale, 0.2 * scale, 0.2 * scale, 0.1 * scale, 0.85 * scale, 0.64 * scale, fruitColor, { emissive: fruitColor, emissiveIntensity: 0.35, castShadow: false });
+
+                tg.add(crown);
+                tg.position.set(tx, ty, tz);
+                forestGroup.add(tg);
+                state.animatedLeaves.push({ mesh: crown, baseRotZ: 0, phase: Math.random() * Math.PI * 2 });
+            }
+
+            buildVoxelTree(cx - 1.35, 1.85, winZ - 2.3, 1.7, 1.05, 0xfbbf24);
+            buildVoxelTree(cx + 1.25, 1.95, winZ - 3.6, 2.0, 1.15, 0xf97316);
+            buildVoxelTree(cx - 0.15, 2.0, winZ - 4.7, 2.3, 1.25, 0xfacc15);
+
+            // Voxel Banana / Tropical broad-leaf cluster right outside the lower-left pane
+            const banana = new THREE.Group();
+            banana.position.set(cx - 1.6, 1.8, winZ - 1.2);
+            addVoxel(banana, 0.22, 1.1, 0.22, 0, 0.55, 0, 0x4d7c0f, { castShadow: false });
+            [
+                { rx: 0.3, rz: 0.55, x: -0.45, y: 1.15, z: 0.1 },
+                { rx: -0.25, rz: -0.5, x: 0.45, y: 1.2, z: -0.1 },
+                { rx: 0.5, rz: 0.15, x: 0.05, y: 1.25, z: 0.45 }
+            ].forEach(lf => {
+                addVoxel(banana, 0.95, 0.08, 0.34, lf.x, lf.y, lf.z, 0x84cc16, {
+                    rx: lf.rx, rz: lf.rz, emissive: 0x365314, emissiveIntensity: 0.45, castShadow: false
+                });
+            });
+            forestGroup.add(banana);
+            state.animatedLeaves.push({ mesh: banana, baseRotZ: 0, phase: 1.2 });
+
+            // Small terracotta voxel herb pot sitting right on the indoor window sill!
+            const sillPot = new THREE.Group();
+            sillPot.position.set(cx + 1.55, 2.06, -4.85);
+            addVoxel(sillPot, 0.26, 0.24, 0.26, 0, 0.12, 0, 0xc2410c);
+            addVoxel(sillPot, 0.30, 0.06, 0.30, 0, 0.24, 0, 0xea580c);
+            addVoxel(sillPot, 0.14, 0.26, 0.14, -0.05, 0.36, 0, 0x4ade80, { emissive: 0x166534, emissiveIntensity: 0.3 });
+            addVoxel(sillPot, 0.14, 0.20, 0.14, 0.07, 0.34, 0.04, 0xa3e635, { emissive: 0x365314, emissiveIntensity: 0.3 });
+            forestGroup.add(sillPot);
+
+            // Subtle warm volumetric sunbeams slanting diagonally from the window into the workshop
+            const rayCanvas = document.createElement('canvas');
+            rayCanvas.width = 128;
+            rayCanvas.height = 256;
+            const rctx = rayCanvas.getContext('2d');
+            const rg = rctx.createLinearGradient(0, 0, 0, 256);
+            rg.addColorStop(0.0, 'rgba(190, 242, 100, 0.20)');
+            rg.addColorStop(0.55, 'rgba(163, 230, 53, 0.07)');
+            rg.addColorStop(1.0, 'rgba(163, 230, 53, 0.0)');
+            rctx.fillStyle = rg;
+            rctx.fillRect(0, 0, 128, 256);
+
+            const rayMat = new THREE.MeshBasicMaterial({
+                map: new THREE.CanvasTexture(rayCanvas),
+                transparent: true,
+                depthWrite: false,
+                blending: THREE.AdditiveBlending,
+                side: THREE.DoubleSide
+            });
+
+            const ray1 = new THREE.Mesh(new THREE.PlaneGeometry(3.8, 5.2), rayMat);
+            ray1.position.set(cx + 0.9, 2.35, -3.1);
+            ray1.rotation.x = -0.62;
+            ray1.rotation.z = -0.26;
+            forestGroup.add(ray1);
+
+            scene.add(forestGroup);
+        }
+
+        // =========================================================================
+        // 4. NON-VOXEL ILLUMINATED DIRTSHACK LOGO WALL SIGN (BACKDROP CENTERPIECE)
+        // =========================================================================
+        function buildDirtShackWallSign(scene) {
+            const signGroup = new THREE.Group();
+            signGroup.position.set(0.0, 4.75, -4.64);
+
+            const signW = 5.4;
+            const signH = 1.62;
+
+            // Sleek brushed-black non-voxel architectural signboard panel (contrasts crisply with voxel bricks)
+            const panelGeo = new THREE.BoxGeometry(signW, signH, 0.14);
+            const panelMat = new THREE.MeshStandardMaterial({
+                color: 0x0b0d11,
+                roughness: 0.28,
+                metalness: 0.72
+            });
+            const panel = new THREE.Mesh(panelGeo, panelMat);
+            panel.castShadow = true;
+            panel.receiveShadow = true;
+            signGroup.add(panel);
+
+            // Standoff mounting brackets to cinder-block wall
+            [[-2.4, 0.62], [2.4, 0.62], [-2.4, -0.62], [2.4, -0.62]].forEach(([sx, sy]) => {
+                const peg = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.045, 0.045, 0.22, 12),
+                    getMat(0x94a3b8, { roughness: 0.25, metalness: 0.9 })
+                );
+                peg.rotation.x = Math.PI / 2;
+                peg.position.set(sx, sy, -0.10);
+                signGroup.add(peg);
+            });
+
+            // Neon-lime (#a3e635) backlit LED halo tube framing the back edge of the sign
+            const haloMat = new THREE.MeshStandardMaterial({
+                color: 0xa3e635,
+                emissive: 0xa3e635,
+                emissiveIntensity: 2.0,
+                roughness: 0.2
+            });
+            state.signHaloMat = haloMat;
+
+            const topBar = new THREE.Mesh(new THREE.BoxGeometry(signW + 0.08, 0.045, 0.05), haloMat);
+            topBar.position.set(0, signH / 2 + 0.02, -0.05);
+            signGroup.add(topBar);
+
+            const botBar = new THREE.Mesh(new THREE.BoxGeometry(signW + 0.08, 0.045, 0.05), haloMat);
+            botBar.position.set(0, -signH / 2 - 0.02, -0.05);
+            signGroup.add(botBar);
+
+            const leftBar = new THREE.Mesh(new THREE.BoxGeometry(0.045, signH + 0.08, 0.05), haloMat);
+            leftBar.position.set(-signW / 2 - 0.02, 0, -0.05);
+            signGroup.add(leftBar);
+
+            const rightBar = new THREE.Mesh(new THREE.BoxGeometry(0.045, signH + 0.08, 0.05), haloMat);
+            rightBar.position.set(signW / 2 + 0.02, 0, -0.05);
+            signGroup.add(rightBar);
+
+            // Soft neon-lime backlit wall-glow wash behind the plaque
+            const glowCanvas = document.createElement('canvas');
+            glowCanvas.width = 256;
+            glowCanvas.height = 128;
+            const gctx = glowCanvas.getContext('2d');
+            const gg = gctx.createRadialGradient(128, 64, 18, 128, 64, 126);
+            gg.addColorStop(0, 'rgba(163, 230, 53, 0.45)');
+            gg.addColorStop(0.55, 'rgba(132, 204, 22, 0.14)');
+            gg.addColorStop(1, 'rgba(132, 204, 22, 0.0)');
+            gctx.fillStyle = gg;
+            gctx.fillRect(0, 0, 256, 128);
+
+            const wallGlow = new THREE.Mesh(
+                new THREE.PlaneGeometry(signW + 2.4, signH + 1.8),
+                new THREE.MeshBasicMaterial({
+                    map: new THREE.CanvasTexture(glowCanvas),
+                    transparent: true,
+                    depthWrite: false,
+                    blending: THREE.AdditiveBlending
+                })
+            );
+            wallGlow.position.set(0, 0, -0.14);
+            signGroup.add(wallGlow);
+
+            // High-DPI Canvas Texture for the smooth non-voxel logo
+            const logoCanvas = document.createElement('canvas');
+            logoCanvas.width = 1024;
+            logoCanvas.height = 308;
+            const lctx = logoCanvas.getContext('2d');
+
+            // Draw sleek non-voxel vector fallback immediately so it ALWAYS renders cleanly
+            function drawCrispFallbackLogo() {
+                lctx.clearRect(0, 0, logoCanvas.width, logoCanvas.height);
+
+                // Subtle modern carbon-sheen background strip
+                const bg = lctx.createLinearGradient(0, 0, 1024, 308);
+                bg.addColorStop(0, 'rgba(20, 24, 30, 0.0)');
+                bg.addColorStop(0.5, 'rgba(255, 255, 255, 0.03)');
+                bg.addColorStop(1, 'rgba(20, 24, 30, 0.0)');
+                lctx.fillStyle = bg;
+                lctx.fillRect(0, 0, 1024, 308);
+
+                // Clean geometric trail/peak emblem on the left (smooth vector, non-voxel)
+                lctx.save();
+                lctx.translate(105, 154);
+                lctx.strokeStyle = '#a3e635';
+                lctx.lineWidth = 10;
+                lctx.lineJoin = 'round';
+                lctx.beginPath();
+                lctx.moveTo(-48, 34);
+                lctx.lineTo(-10, -34);
+                lctx.lineTo(14, 4);
+                lctx.lineTo(34, -22);
+                lctx.lineTo(62, 34);
+                lctx.closePath();
+                lctx.stroke();
+
+                // Cyan speed slash accent
+                lctx.strokeStyle = '#00e5ff';
+                lctx.lineWidth = 7;
+                lctx.beginPath();
+                lctx.moveTo(-58, 52);
+                lctx.lineTo(72, 52);
+                lctx.stroke();
+                lctx.restore();
+
+                // Crisp modern brand wordmark
+                lctx.font = '800 104px Inter, system-ui, sans-serif';
+                lctx.textBaseline = 'middle';
+                lctx.textAlign = 'left';
+                lctx.fillStyle = '#ffffff';
+                lctx.fillText('DIRT', 208, 148);
+                lctx.fillStyle = '#a3e635';
+                lctx.fillText('SHACK', 476, 148);
+
+                // Subtle sub-caption
+                lctx.font = '600 22px Inter, system-ui, sans-serif';
+                lctx.letterSpacing = '6px';
+                lctx.fillStyle = 'rgba(226, 232, 240, 0.65)';
+                lctx.fillText('MOTORCYCLE WORKSHOP & TRAIL GARAGE', 214, 224);
+            }
+
+            drawCrispFallbackLogo();
+
+            const logoTex = new THREE.CanvasTexture(logoCanvas);
+            logoTex.anisotropy = 8;
+
+            const logoFace = new THREE.Mesh(
+                new THREE.PlaneGeometry(signW - 0.24, signH - 0.18),
+                new THREE.MeshBasicMaterial({
+                    map: logoTex,
+                    transparent: true
+                })
+            );
+            logoFace.position.set(0, 0, 0.075);
+            signGroup.add(logoFace);
+
+            // Attempt to load the live official non-voxel PNG logo from dirtshack.in
+            try {
+                const img = new Image();
+                img.crossOrigin = 'anonymous';
+                img.onload = () => {
+                    try {
+                        lctx.clearRect(0, 0, logoCanvas.width, logoCanvas.height);
+                        // Fit image nicely inside canvas with balanced padding while preserving aspect ratio
+                        const padX = 56;
+                        const padY = 34;
+                        const maxW = logoCanvas.width - padX * 2;
+                        const maxH = logoCanvas.height - padY * 2;
+                        const ratio = Math.min(maxW / img.width, maxH / img.height);
+                        const drawW = img.width * ratio;
+                        const drawH = img.height * ratio;
+                        const dx = (logoCanvas.width - drawW) / 2;
+                        const dy = (logoCanvas.height - drawH) / 2;
+
+                        lctx.imageSmoothingEnabled = true;
+                        lctx.imageSmoothingQuality = 'high';
+                        lctx.drawImage(img, dx, dy, drawW, drawH);
+                        logoTex.needsUpdate = true;
+                    } catch (drawErr) {
+                        // CORS canvas taint guard — keep clean fallback vector logo
+                        drawCrispFallbackLogo();
+                        logoTex.needsUpdate = true;
+                    }
+                };
+                img.onerror = () => {
+                    // Network/CORS fallback already active
+                };
+                img.src = LOGO_URL;
+            } catch (e) {
+                // Keep clean fallback vector logo
+            }
+
+            scene.add(signGroup);
+        }
+
+        // =========================================================================
+        // 5. WORKSHOP PROPS (RED TOOL CHEST, PEGBOARD, SHELVING, TIRES, JERRYCANS)
+        // =========================================================================
+        function buildWorkshopProps(scene) {
+            const propsGroup = new THREE.Group();
+
+            // ---------------------------------------------------------------------
+            // A. RED ROLLING TOOL CHEST (Right Bay: X = +5.6, Z = -3.95)
+            // ---------------------------------------------------------------------
+            const chest = new THREE.Group();
+            chest.position.set(5.65, 0, -3.98);
+            const redPaint = 0xdc2626;
+            const redOpts = { roughness: 0.32, metalness: 0.45 };
+            const darkSteel = 0x181c22;
+
+            // 4 Black Caster Wheels
+            [[-1.05, -0.42], [1.05, -0.42], [-1.05, 0.42], [1.05, 0.42]].forEach(([wx, wz]) => {
+                addVoxel(chest, 0.14, 0.22, 0.22, wx, 0.11, wz, 0x0f1115, { roughness: 0.85 });
+                addVoxel(chest, 0.18, 0.08, 0.18, wx, 0.24, wz, 0x64748b, { metalness: 0.85, roughness: 0.3 });
+            });
+
+            // Main Red Cabinet Body
+            addVoxel(chest, 2.55, 1.56, 1.15, 0, 1.04, 0, redPaint, redOpts);
+            // Black rubber top workbench mat + raised lip
+            addVoxel(chest, 2.60, 0.08, 1.20, 0, 1.85, 0, darkSteel, { roughness: 0.85 });
+            // Side chrome push handle
+            addVoxel(chest, 0.07, 0.07, 0.78, -1.39, 1.62, 0, 0xcbd5e1, { metalness: 0.9, roughness: 0.2 });
+            addVoxel(chest, 0.14, 0.07, 0.07, -1.32, 1.62, 0.34, 0xcbd5e1, { metalness: 0.9, roughness: 0.2 });
+            addVoxel(chest, 0.14, 0.07, 0.07, -1.32, 1.62, -0.34, 0xcbd5e1, { metalness: 0.9, roughness: 0.2 });
+
+            // 6 Metallic Drawer Fronts + Brushed Aluminum Pull Strips
+            const drawerHeights = [0.18, 0.18, 0.22, 0.22, 0.28, 0.30];
+            let curY = 1.68;
+            drawerHeights.forEach((dh) => {
+                const cy = curY - dh / 2;
+                addVoxel(chest, 2.34, dh - 0.04, 0.06, 0, cy, 0.58, 0xb91c1c, redOpts);
+                // Silver pull bar along top of each drawer
+                addVoxel(chest, 2.26, 0.045, 0.07, 0, cy + dh * 0.25, 0.62, 0xe2e8f0, { metalness: 0.92, roughness: 0.2 });
+                curY -= dh + 0.025;
+            });
+
+            // Voxel tools resting on top of the red tool chest (socket rail + torque wrench)
+            addVoxel(chest, 0.72, 0.05, 0.09, -0.45, 1.91, 0.12, 0xcbd5e1, { metalness: 0.88, roughness: 0.25, ry: 0.18 });
+            addVoxel(chest, 0.22, 0.06, 0.11, -0.78, 1.91, 0.18, 0x111827, { roughness: 0.8, ry: 0.18 });
+            // Socket set tray
+            addVoxel(chest, 0.52, 0.06, 0.32, 0.65, 1.91, -0.1, 0x0f172a, { roughness: 0.7 });
+            for (let s = 0; s < 5; s++) {
+                addVoxel(chest, 0.07, 0.11, 0.07, 0.45 + s * 0.1, 1.97, -0.1, 0xe2e8f0, { metalness: 0.92, roughness: 0.18 });
+            }
+            propsGroup.add(chest);
+
+            // ---------------------------------------------------------------------
+            // B. PEGBOARD WITH VOXEL TOOLS (Mounted above Red Tool Chest)
+            // ---------------------------------------------------------------------
+            const peg = new THREE.Group();
+            peg.position.set(5.65, 3.25, -4.68);
+
+            // Frame & perforated dark pegboard backing
+            addVoxel(peg, 2.75, 1.62, 0.08, 0, 0, 0, 0x1f252e, { roughness: 0.7, metalness: 0.35 });
+            addVoxel(peg, 2.84, 0.07, 0.12, 0, 0.82, 0.02, 0x334155, { metalness: 0.7, roughness: 0.35 });
+            addVoxel(peg, 2.84, 0.07, 0.12, 0, -0.82, 0.02, 0x334155, { metalness: 0.7, roughness: 0.35 });
+            // Cool-white LED task strip along top of pegboard
+            addVoxel(peg, 2.55, 0.05, 0.06, 0, 0.76, 0.08, 0xffffff, {
+                emissive: 0xdff6ff, emissiveIntensity: 1.7, castShadow: false
+            });
+
+            // Graduated Set of Open-End Wrenches (left side)
+            for (let w = 0; w < 5; w++) {
+                const wx = -1.08 + w * 0.19;
+                const len = 0.68 - w * 0.08;
+                addVoxel(peg, 0.06, len, 0.04, wx, 0.22 - w * 0.03, 0.07, 0xdbeafe, { metalness: 0.9, roughness: 0.22 });
+                addVoxel(peg, 0.12, 0.10, 0.04, wx, 0.22 + len / 2 - w * 0.03, 0.07, 0xcbd5e1, { metalness: 0.9, roughness: 0.22 });
+            }
+
+            // Voxel Hammer (center)
+            addVoxel(peg, 0.08, 0.62, 0.06, 0.05, 0.05, 0.07, 0xb45309, { roughness: 0.8 });
+            addVoxel(peg, 0.32, 0.12, 0.10, 0.05, 0.38, 0.08, 0x475569, { metalness: 0.85, roughness: 0.35 });
+
+            // Color-coded Screwdrivers (Red, Lime, Cyan)
+            const sdColors = [0xef4444, 0x84cc16, 0x00e5ff, 0xf59e0b];
+            sdColors.forEach((sc, i) => {
+                const sx = 0.45 + i * 0.18;
+                addVoxel(peg, 0.09, 0.24, 0.08, sx, 0.32, 0.07, sc, { roughness: 0.45 });
+                addVoxel(peg, 0.035, 0.34, 0.035, sx, 0.04, 0.07, 0xe2e8f0, { metalness: 0.9, roughness: 0.2 });
+            });
+
+            // Hacksaw hanging along lower row
+            addVoxel(peg, 0.92, 0.05, 0.04, -0.62, -0.34, 0.07, 0x84cc16, { roughness: 0.45 });
+            addVoxel(peg, 0.06, 0.26, 0.04, -1.06, -0.46, 0.07, 0x84cc16, { roughness: 0.45 });
+            addVoxel(peg, 0.09, 0.28, 0.06, -0.18, -0.46, 0.07, 0x111827, { roughness: 0.8 });
+            addVoxel(peg, 0.88, 0.03, 0.02, -0.62, -0.56, 0.07, 0xcbd5e1, { metalness: 0.9, roughness: 0.2 });
+
+            // T-Handle Hex Wrench & Pliers (lower right)
+            addVoxel(peg, 0.34, 0.05, 0.04, 0.65, -0.26, 0.07, 0x00e5ff, { roughness: 0.4 });
+            addVoxel(peg, 0.05, 0.42, 0.04, 0.65, -0.46, 0.07, 0xe2e8f0, { metalness: 0.9, roughness: 0.2 });
+
+            propsGroup.add(peg);
+
+            // ---------------------------------------------------------------------
+            // C. INDUSTRIAL SHELVING WITH OIL BOTTLES & VOXEL MX HELMET (X = +8.55)
+            // ---------------------------------------------------------------------
+            const shelf = new THREE.Group();
+            shelf.position.set(8.55, 0, -3.75);
+            const rackW = 2.15;
+            const rackD = 0.96;
+            const rackH = 3.85;
+            const rackCol = 0x262d38;
+
+            // 4 Vertical Corner Posts
+            [[-rackW / 2, -rackD / 2], [rackW / 2, -rackD / 2], [-rackW / 2, rackD / 2], [rackW / 2, rackD / 2]].forEach(([px, pz]) => {
+                addVoxel(shelf, 0.09, rackH, 0.09, px, rackH / 2, pz, rackCol, { metalness: 0.78, roughness: 0.4 });
+            });
+
+            // 4 Horizontal Shelves
+            const shelfYs = [0.22, 1.38, 2.52, 3.65];
+            shelfYs.forEach(sy => {
+                addVoxel(shelf, rackW + 0.04, 0.08, rackD + 0.04, 0, sy, 0, 0x333c4a, { metalness: 0.65, roughness: 0.45 });
+            });
+
+            // Helper for Voxel Oil Bottles (1L & 4L jugs)
+            function buildOilBottle(parent, x, y, z, color, labelColor, big = false) {
+                const bg = new THREE.Group();
+                const s = big ? 1.35 : 1.0;
+                addVoxel(bg, 0.22 * s, 0.36 * s, 0.14 * s, 0, 0.18 * s, 0, color, { roughness: 0.42 });
+                addVoxel(bg, 0.08 * s, 0.10 * s, 0.08 * s, 0.04 * s, 0.39 * s, 0, color, { roughness: 0.42 });
+                addVoxel(bg, 0.09 * s, 0.05 * s, 0.09 * s, 0.04 * s, 0.46 * s, 0, 0xf8fafc, { roughness: 0.35 }); // Cap
+                // Label block on front
+                addVoxel(bg, 0.16 * s, 0.18 * s, 0.02, 0, 0.18 * s, 0.075 * s, labelColor, { roughness: 0.5 });
+                bg.position.set(x, y, z);
+                parent.add(bg);
+            }
+
+            // Shelf 2 (Y = 1.42): Row of colorful motorcycle oil bottles & chain lube cans
+            buildOilBottle(shelf, -0.72, 1.42, 0.10, 0xdc2626, 0xfef08a, true);   // 4L Red synthetic oil
+            buildOilBottle(shelf, -0.25, 1.42, 0.12, 0x84cc16, 0x0f172a, false);  // 1L Lime oil
+            buildOilBottle(shelf, 0.06, 1.42, 0.12, 0x84cc16, 0x0f172a, false);   // 1L Lime oil
+            buildOilBottle(shelf, 0.40, 1.42, 0.08, 0xf59e0b, 0x1e293b, true);    // 4L Gold fork oil
+            // Aerosol Chain Lube Spray Cans
+            [0.74, 0.90].forEach((ax, i) => {
+                addVoxel(shelf, 0.11, 0.34, 0.11, ax, 1.59, 0.12, i === 0 ? 0x00e5ff : 0xe2e8f0, { metalness: 0.5, roughness: 0.3 });
+                addVoxel(shelf, 0.08, 0.07, 0.08, ax, 1.79, 0.12, 0xef4444, { roughness: 0.4 });
+            });
+
+            // Shelf 3 (Y = 2.56): DETAILED VOXEL MX MOTOCROSS HELMET + SPARE PARTS BOX
+            const helmet = new THREE.Group();
+            helmet.position.set(-0.32, 2.56, 0.08);
+            helmet.rotation.y = -0.35; // Angled nicely toward camera!
+            // Main helmet shell (matte charcoal + white crown)
+            addVoxel(helmet, 0.56, 0.48, 0.62, 0, 0.30, 0, 0x1e242c, { roughness: 0.35, metalness: 0.2 });
+            addVoxel(helmet, 0.46, 0.14, 0.54, 0, 0.56, -0.02, 0xf8fafc, { roughness: 0.3 });
+            // Neon-lime racing stripe across top
+            addVoxel(helmet, 0.14, 0.16, 0.58, 0, 0.57, -0.02, 0xa3e635, { emissive: 0x365314, emissiveIntensity: 0.25, roughness: 0.3 });
+            // Extended MX chin guard (aggressive snout)
+            addVoxel(helmet, 0.40, 0.22, 0.28, 0, 0.17, 0.40, 0x1e242c, { roughness: 0.35 });
+            addVoxel(helmet, 0.18, 0.10, 0.06, 0, 0.16, 0.55, 0x64748b, { metalness: 0.7, roughness: 0.3 }); // Chin vent
+            // Extended MX Sun Peak Visor
+            addVoxel(helmet, 0.44, 0.06, 0.38, 0, 0.52, 0.42, 0xa3e635, { rx: 0.22, roughness: 0.35 });
+            // Tinted Glacier-Cyan MX Goggles strapped around the eyeport!
+            addVoxel(helmet, 0.46, 0.18, 0.10, 0, 0.35, 0.34, 0x0f172a, { roughness: 0.5 });
+            addVoxel(helmet, 0.38, 0.12, 0.04, 0, 0.35, 0.39, 0x00e5ff, {
+                emissive: 0x00e5ff, emissiveIntensity: 0.55, roughness: 0.1, metalness: 0.6
+            });
+            // Goggle strap wrapping sides
+            addVoxel(helmet, 0.60, 0.10, 0.66, 0, 0.35, -0.01, 0x84cc16, { roughness: 0.75 });
+            shelf.add(helmet);
+
+            // Folded shop rags & cardboard air-filter box next to helmet
+            addVoxel(shelf, 0.56, 0.36, 0.48, 0.56, 2.74, 0.04, 0x92400e, { roughness: 0.88 });
+            addVoxel(shelf, 0.42, 0.10, 0.32, 0.56, 2.97, 0.06, 0xe2e8f0, { roughness: 0.9 });
+
+            // Top Shelf (Y = 3.69): Storage bins
+            addVoxel(shelf, 0.74, 0.44, 0.68, -0.52, 3.91, 0, 0x1e293b, { roughness: 0.65 });
+            addVoxel(shelf, 0.74, 0.44, 0.68, 0.48, 3.91, 0, 0x1e293b, { roughness: 0.65 });
+            addVoxel(shelf, 0.28, 0.08, 0.04, -0.52, 3.98, 0.35, 0x00e5ff, { emissive: 0x00e5ff, emissiveIntensity: 0.5 });
+            addVoxel(shelf, 0.28, 0.08, 0.04, 0.48, 3.98, 0.35, 0xa3e635, { emissive: 0xa3e635, emissiveIntensity: 0.5 });
+
+            // ---------------------------------------------------------------------
+            // D. FUEL JERRYCANS (On bottom shelf + left bay floor)
+            // ---------------------------------------------------------------------
+            function buildJerrycan(parent, x, y, z, color, rotY = 0) {
+                const jc = new THREE.Group();
+                // Main blocky body
+                addVoxel(jc, 0.52, 0.74, 0.28, 0, 0.37, 0, color, { roughness: 0.45, metalness: 0.25 });
+                // Embossed X-panel recess hint
+                addVoxel(jc, 0.36, 0.48, 0.30, 0, 0.34, 0, color, { roughness: 0.55, metalness: 0.2 });
+                // Top handle bars
+                addVoxel(jc, 0.36, 0.07, 0.14, -0.06, 0.80, 0, color, { roughness: 0.45 });
+                addVoxel(jc, 0.07, 0.12, 0.14, -0.20, 0.74, 0, color, { roughness: 0.45 });
+                addVoxel(jc, 0.07, 0.12, 0.14, 0.08, 0.74, 0, color, { roughness: 0.45 });
+                // Angled pouring cap/spout
+                addVoxel(jc, 0.11, 0.14, 0.11, 0.18, 0.79, 0, 0x111827, { rz: -0.25, roughness: 0.6 });
+                jc.position.set(x, y, z);
+                jc.rotation.y = rotY;
+                parent.add(jc);
+            }
+
+            // Red & Lime Jerrycans on bottom shelf
+            buildJerrycan(shelf, -0.52, 0.26, 0.06, 0xdc2626, 0.12);
+            buildJerrycan(shelf, 0.18, 0.26, 0.08, 0x84cc16, -0.15);
+            propsGroup.add(shelf);
+
+            // ---------------------------------------------------------------------
+            // E. SPARE KNOBBY DIRT-BIKE TIRES & FUEL JERRYCAN (Left Bay below Window)
+            // ---------------------------------------------------------------------
+            function buildKnobbyTire(radius = 0.66, width = 0.28) {
+                const tg = new THREE.Group();
+                const segments = 14;
+                for (let i = 0; i < segments; i++) {
+                    const ang = (i / segments) * Math.PI * 2;
+                    const cx = Math.cos(ang) * radius;
+                    const cy = Math.sin(ang) * radius;
+                    // Main blocky carcass
+                    addVoxel(tg, 0.24, 0.30, width, cx, cy, 0, 0x14161a, { rz: ang, roughness: 0.92 });
+                    // Pronounced dirt-bike knobby lugs!
+                    const kx = Math.cos(ang) * (radius + 0.12);
+                    const ky = Math.sin(ang) * (radius + 0.12);
+                    addVoxel(tg, 0.10, 0.11, width * 0.86, kx, ky, 0, 0x0b0d10, { rz: ang, roughness: 0.95 });
+                    // Rim arc segment
+                    const rx = Math.cos(ang) * (radius - 0.16);
+                    const ry = Math.sin(ang) * (radius - 0.16);
+                    addVoxel(tg, 0.08, 0.22, width * 0.62, rx, ry, 0, 0x64748b, { rz: ang, metalness: 0.85, roughness: 0.3 });
+                }
+                return tg;
+            }
+
+            // Stacked flat spare knobby tires under left window
+            const tireStack1 = buildKnobbyTire(0.62, 0.28);
+            tireStack1.rotation.x = Math.PI / 2;
+            tireStack1.position.set(-7.85, 0.15, -3.75);
+            propsGroup.add(tireStack1);
+
+            const tireStack2 = buildKnobbyTire(0.62, 0.28);
+            tireStack2.rotation.x = Math.PI / 2;
+            tireStack2.rotation.z = 0.35;
+            tireStack2.position.set(-7.80, 0.45, -3.72);
+            propsGroup.add(tireStack2);
+
+            const tireStack3 = buildKnobbyTire(0.58, 0.26);
+            tireStack3.rotation.x = Math.PI / 2;
+            tireStack3.rotation.z = 0.8;
+            tireStack3.position.set(-7.86, 0.74, -3.76);
+            propsGroup.add(tireStack3);
+
+            // Upright knobby dirt tire leaning casually against the cinder-block wall
+            const leaningTire = buildKnobbyTire(0.66, 0.26);
+            leaningTire.position.set(-6.35, 0.72, -4.18);
+            leaningTire.rotation.y = 0.28;
+            leaningTire.rotation.x = -0.18;
+            propsGroup.add(leaningTire);
+
+            // Red fuel jerrycan + small blue/black oil drain pan nearby (left-back, well clear of turntables)
+            buildJerrycan(propsGroup, -5.15, 0.0, -4.15, 0xdc2626, 0.42);
+            addVoxel(propsGroup, 0.68, 0.14, 0.56, -5.25, 0.07, -3.35, 0x1e293b, { ry: 0.22, roughness: 0.6 });
+
+            scene.add(propsGroup);
+        }
+
+        // =========================================================================
+        // 6. DUAL SHOWROOM TURNTABLES (CLEAN CENTRAL FOCAL ZONE FOR 2 BIKES)
+        // =========================================================================
+        function buildTurntable(x, z, accentColor) {
+            const baseGroup = new THREE.Group();
+            baseGroup.position.set(x, 0, z);
+
+            // Outer chamfered stationary matte plinth
+            const outerPlinth = new THREE.Mesh(
+                new THREE.CylinderGeometry(2.18, 2.34, 0.14, 32),
+                getMat(0x13161c, { roughness: 0.6, metalness: 0.35 })
+            );
+            outerPlinth.position.y = 0.07;
+            outerPlinth.receiveShadow = true;
+            outerPlinth.castShadow = true;
+            baseGroup.add(outerPlinth);
+
+            // Glowing Glacier Cyan recessed LED perimeter ring
+            const ringMesh = new THREE.Mesh(
+                new THREE.TorusGeometry(2.15, 0.032, 10, 48),
+                new THREE.MeshStandardMaterial({
+                    color: accentColor,
+                    emissive: accentColor,
+                    emissiveIntensity: 2.0,
+                    roughness: 0.15
+                })
+            );
+            ringMesh.rotation.x = Math.PI / 2;
+            ringMesh.position.y = 0.145;
+            baseGroup.add(ringMesh);
+
+            // Rotating upper platform
+            const spinner = new THREE.Group();
+            spinner.position.y = 0.14;
+
+            const topDisc = new THREE.Mesh(
+                new THREE.CylinderGeometry(2.04, 2.08, 0.08, 32),
+                getMat(0x1a1f27, { roughness: 0.42, metalness: 0.48 })
+            );
+            topDisc.position.y = 0.04;
+            topDisc.receiveShadow = true;
+            spinner.add(topDisc);
+
+            // Subtle voxel radial index ticks on turntable surface so rotation is legible even when empty
+            for (let i = 0; i < 8; i++) {
+                const ang = (i / 8) * Math.PI * 2;
+                const tick = new THREE.Mesh(
+                    getBoxGeo(0.24, 0.015, 0.06),
+                    getMat(i % 2 === 0 ? accentColor : 0x334155, {
+                        emissive: i % 2 === 0 ? accentColor : 0x000000,
+                        emissiveIntensity: i % 2 === 0 ? 0.9 : 0,
+                        castShadow: false
+                    })
+                );
+                tick.position.set(Math.cos(ang) * 1.76, 0.085, Math.sin(ang) * 1.76);
+                tick.rotation.y = -ang;
+                spinner.add(tick);
+            }
+
+            // Dedicated mount point for your 3D bike model (Y = 0.08 is exact top surface of turntable!)
+            const bikeMount = new THREE.Group();
+            bikeMount.position.y = 0.08;
+            spinner.add(bikeMount);
+
+            baseGroup.add(spinner);
+            return { baseGroup, spinner, bikeMount };
+        }
+
+        // =========================================================================
+        // 7. PROCEDURAL VOXEL PLACEHOLDER BIKES (HERO IMPULSE & KAWASAKI KLX 230R)
+        //    Toggleable via UI or replaced via DirtShackGarage.mountLeftBike/RightBike
+        // =========================================================================
+        function buildVoxelDirtBike(spec) {
+            const bike = new THREE.Group();
+            const v = 0.10; // Crisp voxel scale
+
+            // Helper for bike voxel wheels with blocky knobby tread
+            function makeBikeWheel(radius) {
+                const wg = new THREE.Group();
+                const segs = 12;
+                for (let i = 0; i < segs; i++) {
+                    const a = (i / segs) * Math.PI * 2;
+                    addVoxel(wg, 0.14, 0.17, 0.15, Math.cos(a) * radius, Math.sin(a) * radius, 0, 0x111317, { rz: a, roughness: 0.92 });
+                    addVoxel(wg, 0.07, 0.07, 0.12, Math.cos(a) * (radius + 0.08), Math.sin(a) * (radius + 0.08), 0, 0x090a0d, { rz: a, roughness: 0.95 });
+                    addVoxel(wg, 0.06, 0.14, 0.09, Math.cos(a) * (radius - 0.10), Math.sin(a) * (radius - 0.10), 0, spec.rimColor, { rz: a, metalness: 0.85, roughness: 0.28 });
+                }
+                // Cross spokes + brake hub
+                addVoxel(wg, radius * 1.6, 0.03, 0.03, 0, 0, 0, 0x94a3b8, { metalness: 0.85, roughness: 0.25 });
+                addVoxel(wg, 0.03, radius * 1.6, 0.03, 0, 0, 0, 0x94a3b8, { metalness: 0.85, roughness: 0.25 });
+                addVoxel(wg, 0.18, 0.18, 0.17, 0, 0, 0, 0x475569, { metalness: 0.85, roughness: 0.3 });
+                return wg;
+            }
+
+            // Rear Wheel (X = -0.92) & Front Wheel (X = +0.98)
+            const rearWheel = makeBikeWheel(0.46);
+            rearWheel.position.set(-0.92, 0.56, 0);
+            bike.add(rearWheel);
+
+            const frontWheel = makeBikeWheel(0.50);
+            frontWheel.position.set(0.98, 0.60, 0);
+            bike.add(frontWheel);
+
+            // Swingarm & Rear Monoshock
+            addVoxel(bike, 0.72, 0.10, 0.22, -0.58, 0.58, 0, 0x64748b, { rz: 0.12, metalness: 0.75, roughness: 0.35 });
+            addVoxel(bike, 0.10, 0.42, 0.10, -0.34, 0.82, 0, spec.shockColor, { rz: -0.36, emissive: spec.shockColor, emissiveIntensity: 0.2 });
+
+            // Engine Block, Cylinder Fins & Sump Guard
+            addVoxel(bike, 0.48, 0.42, 0.30, 0.02, 0.72, 0, 0x334155, { metalness: 0.8, roughness: 0.35 });
+            addVoxel(bike, 0.28, 0.34, 0.26, 0.12, 0.96, 0, 0x94a3b8, { rz: -0.18, metalness: 0.85, roughness: 0.3 });
+            addVoxel(bike, 0.54, 0.07, 0.28, 0.06, 0.49, 0, 0xcbd5e1, { metalness: 0.85, roughness: 0.28 }); // Skid plate
+
+            // Perimeter Frame & Subframe
+            addVoxel(bike, 0.88, 0.12, 0.24, 0.08, 1.14, 0, spec.frameColor, { rz: 0.18, metalness: 0.65, roughness: 0.4 });
+            addVoxel(bike, 0.92, 0.10, 0.22, -0.56, 1.18, 0, spec.frameColor, { rz: -0.14, metalness: 0.65, roughness: 0.4 });
+
+            // Upswept Exhaust Pipe & Brushed Silencer
+            addVoxel(bike, 0.86, 0.09, 0.09, -0.26, 0.88, 0.19, 0x94a3b8, { rz: 0.28, metalness: 0.88, roughness: 0.25 });
+            addVoxel(bike, 0.56, 0.15, 0.12, -0.76, 1.12, 0.21, 0xcbd5e1, { rz: 0.22, metalness: 0.9, roughness: 0.22 });
+
+            // Fuel Tank, Radiator Shrouds & Graphics
+            addVoxel(bike, 0.64, 0.34, 0.36, 0.24, 1.32, 0, spec.primaryColor, { rz: -0.14, roughness: 0.35, metalness: 0.2 });
+            addVoxel(bike, 0.44, 0.38, 0.42, 0.44, 1.16, 0, spec.primaryColor, { rz: 0.28, roughness: 0.35, metalness: 0.2 });
+            addVoxel(bike, 0.34, 0.12, 0.45, 0.44, 1.18, 0, spec.accentColor, { rz: 0.28, roughness: 0.35 });
+
+            // Seat & Rear Tail Fender
+            addVoxel(bike, 0.88, 0.16, 0.28, -0.34, 1.32, 0, spec.seatColor, { rz: -0.06, roughness: 0.85 });
+            addVoxel(bike, 0.66, 0.10, 0.26, -0.98, 1.34, 0, spec.primaryColor, { rz: -0.24, roughness: 0.38 });
+            // Side number panels
+            addVoxel(bike, 0.52, 0.22, 0.32, -0.58, 1.14, 0, spec.panelColor, { rz: -0.12, roughness: 0.4 });
+
+            // Long-Travel Front Forks + High Dirt Fender
+            const forkAngle = -0.38;
+            addVoxel(bike, 0.10, 1.18, 0.09, 0.78, 1.12, 0.14, 0xe2e8f0, { rz: forkAngle, metalness: 0.9, roughness: 0.2 });
+            addVoxel(bike, 0.10, 1.18, 0.09, 0.78, 1.12, -0.14, 0xe2e8f0, { rz: forkAngle, metalness: 0.9, roughness: 0.2 });
+            // Fork guards / gaiters
+            addVoxel(bike, 0.13, 0.46, 0.12, 0.88, 0.86, 0.14, spec.forkGuardColor, { rz: forkAngle, roughness: 0.55 });
+            addVoxel(bike, 0.13, 0.46, 0.12, 0.88, 0.86, -0.14, spec.forkGuardColor, { rz: forkAngle, roughness: 0.55 });
+            // High Motocross Front Mudguard
+            addVoxel(bike, 0.66, 0.08, 0.22, 1.05, 1.24, 0, spec.primaryColor, { rz: 0.08, roughness: 0.36 });
+
+            // Headlight Cowl / Race Number Plate + Wide Motocross Handlebars
+            addVoxel(bike, 0.24, 0.34, 0.30, 0.74, 1.54, 0, spec.cowlColor, { rz: -0.26, roughness: 0.35 });
+            if (spec.hasHeadlight) {
+                addVoxel(bike, 0.06, 0.18, 0.22, 0.86, 1.52, 0, 0xffffff, {
+                    emissive: 0xe0f7ff, emissiveIntensity: 1.8, rz: -0.26, castShadow: false
+                });
+            }
+            // Handlebars & Grips
+            addVoxel(bike, 0.08, 0.08, 0.96, 0.56, 1.72, 0, 0x1e293b, { metalness: 0.7, roughness: 0.35 });
+            addVoxel(bike, 0.10, 0.10, 0.18, 0.56, 1.72, 0.46, spec.gripColor, { roughness: 0.8 });
+            addVoxel(bike, 0.10, 0.10, 0.18, 0.56, 1.72, -0.46, spec.gripColor, { roughness: 0.8 });
+
+            // Low-profile dark center paddock stand under skid plate
+            addVoxel(bike, 0.34, 0.46, 0.30, 0.04, 0.23, 0, 0x181c22, { roughness: 0.7, metalness: 0.5 });
+
+            // Slight natural showcase pose facing slightly outward
+            bike.scale.setScalar(1.08);
+            return bike;
+        }
+
+        // =========================================================================
+        // 8. LIGHTING RIG & ATMOSPHERIC DUST MOTES
+        // =========================================================================
+        function buildLighting(scene) {
+            // Subtle cool ambient base so shadows remain crisp and dramatic
+            const ambient = new THREE.AmbientLight(0xbcd4e6, 0.38);
+            scene.add(ambient);
+
+            // Overhead Cool-White Shop Light (Main Shadow-Casting Key Light)
+            const keyLight = new THREE.DirectionalLight(0xf0f9ff, 1.15);
+            keyLight.position.set(1.5, 10.5, 5.5);
+            keyLight.castShadow = true;
+            keyLight.shadow.mapSize.width = 2048;
+            keyLight.shadow.mapSize.height = 2048;
+            keyLight.shadow.camera.near = 1;
+            keyLight.shadow.camera.far = 28;
+            keyLight.shadow.camera.left = -13;
+            keyLight.shadow.camera.right = 13;
+            keyLight.shadow.camera.top = 10;
+            keyLight.shadow.camera.bottom = -8;
+            keyLight.shadow.bias = -0.0005;
+            scene.add(keyLight);
+
+            // Overhead Cool-Daylight Spotlights aimed directly at the 2 Turntables
+            const spotL = new THREE.SpotLight(0xffffff, 2.2, 16, Math.PI / 4.2, 0.55, 1.3);
+            spotL.position.set(-3.2, 6.5, 1.9);
+            spotL.target.position.set(-3.2, 0.6, 1.45);
+            scene.add(spotL);
+            scene.add(spotL.target);
+
+            const spotR = new THREE.SpotLight(0xffffff, 2.2, 16, Math.PI / 4.2, 0.55, 1.3);
+            spotR.position.set(3.2, 6.5, 1.9);
+            spotR.target.position.set(3.2, 0.6, 1.45);
+            scene.add(spotR);
+            scene.add(spotR.target);
+
+            // Right Workshop Bench Task Light
+            const benchLight = new THREE.PointLight(0xe0f2fe, 1.15, 9.5, 1.6);
+            benchLight.position.set(6.4, 4.6, -2.5);
+            scene.add(benchLight);
+
+            // Glacier Cyan (#00e5ff) Rim & Showcase Accent Lights
+            const cyanRimL = new THREE.PointLight(0x00e5ff, 1.55, 10.5, 1.7);
+            cyanRimL.position.set(-5.2, 1.6, -1.2);
+            scene.add(cyanRimL);
+
+            const cyanRimR = new THREE.PointLight(0x00e5ff, 1.55, 10.5, 1.7);
+            cyanRimR.position.set(5.2, 1.6, -1.2);
+            scene.add(cyanRimR);
+
+            const cyanFloorGlow = new THREE.PointLight(0x00e5ff, 0.95, 9.0, 1.8);
+            cyanFloorGlow.position.set(0.0, 0.85, 1.6);
+            scene.add(cyanFloorGlow);
+
+            // Neon-Lime (#a3e635) Accent Glow radiating gently from the DirtShack Wall Sign
+            const limeSignGlow = new THREE.PointLight(0xa3e635, 1.25, 8.5, 1.7);
+            limeSignGlow.position.set(0.0, 4.65, -3.7);
+            scene.add(limeSignGlow);
+
+            // Warm Sunlit Food Forest Spill Light pouring through the 4-pane window
+            const windowSun = new THREE.SpotLight(0xd9f99d, 2.3, 14, Math.PI / 3.4, 0.65, 1.4);
+            windowSun.position.set(-6.8, 4.5, -5.8);
+            windowSun.target.position.set(-5.0, 0.4, -1.6);
+            scene.add(windowSun);
+            scene.add(windowSun.target);
+
+            state.lights = {
+                ambient, keyLight, spotL, spotR, benchLight,
+                cyanRimL, cyanRimR, cyanFloorGlow, limeSignGlow, windowSun
+            };
+
+            // Subtle floating workshop dust motes catching light
+            const moteCount = 110;
+            const moteGeo = new THREE.BufferGeometry();
+            const motePos = new Float32Array(moteCount * 3);
+            for (let i = 0; i < moteCount; i++) {
+                motePos[i * 3] = (Math.random() - 0.5) * 18;
+                motePos[i * 3 + 1] = 0.4 + Math.random() * 6.2;
+                motePos[i * 3 + 2] = -4.2 + Math.random() * 8.2;
+            }
+            moteGeo.setAttribute('position', new THREE.BufferAttribute(motePos, 3));
+            const moteMat = new THREE.PointsMaterial({
+                color: 0xcffafe,
+                size: 0.045,
+                transparent: true,
+                opacity: 0.36,
+                blending: THREE.AdditiveBlending,
+                depthWrite: false
+            });
+            const motes = new THREE.Points(moteGeo, moteMat);
+            scene.add(motes);
+            state.animatedParticles = motes;
+        }
+
+        // =========================================================================
+        // 9. CAMERA PRESETS, INTERACTIVE ORBIT CONTROLS & LIGHTING MODES
+        // =========================================================================
+        const CAMERA_PRESETS = {
+            hero:   { theta: 0.0,   phi: 1.38, radius: 15.0, target: [0.0, 2.35, -0.35] },
+            bikes:  { theta: 0.0,   phi: 1.32, radius: 10.6, target: [0.0, 1.35, 1.35] },
+            window: { theta: 0.46,  phi: 1.40, radius: 9.2,  target: [-5.8, 3.1, -3.4] },
+            tools:  { theta: -0.42, phi: 1.37, radius: 9.6,  target: [6.4, 2.25, -3.3] }
+        };
+
+        function applyCameraPreset(name) {
+            const p = CAMERA_PRESETS[name];
+            if (!p) return;
+            const aspect = window.innerWidth / Math.max(1, window.innerHeight);
+            // Automatically pull back slightly on portrait/mobile screens so wide framing stays intact
+            const responsiveBoost = aspect < 1.0 ? (1.35 / Math.max(0.55, aspect)) : (aspect < 1.45 ? 1.15 : 1.0);
+
+            state.orbit.desiredTheta = p.theta;
+            state.orbit.desiredPhi = p.phi;
+            state.orbit.desiredRadius = p.radius * responsiveBoost;
+            state.orbit.desiredTarget.set(p.target[0], p.target[1], p.target[2]);
+
+            document.querySelectorAll('.cam-btn').forEach(btn => {
+                if (btn.dataset.cam === name) {
+                    btn.classList.add('btn-active-cyan');
+                    btn.classList.remove('text-slate-300');
+                } else {
+                    btn.classList.remove('btn-active-cyan');
+                    btn.classList.add('text-slate-300');
+                }
+            });
+        }
+
+        function cycleLightingMode() {
+            const modes = ['shop', 'cyber', 'night'];
+            const next = modes[(modes.indexOf(state.lightingMode) + 1) % modes.length];
+            state.lightingMode = next;
+            const L = state.lights;
+            const btn = document.getElementById('toggle-mood-btn');
+
+            if (next === 'shop') {
+                L.ambient.intensity = 0.38;
+                L.keyLight.intensity = 1.15;
+                L.spotL.intensity = 2.2;
+                L.spotR.intensity = 2.2;
+                L.cyanRimL.intensity = 1.55;
+                L.cyanRimR.intensity = 1.55;
+                L.limeSignGlow.intensity = 1.25;
+                L.windowSun.intensity = 2.3;
+                btn.textContent = 'Light: Shop';
+                showToast('Cool Daylight Shop Lighting + Cyan Rim');
+            } else if (next === 'cyber') {
+                L.ambient.intensity = 0.24;
+                L.keyLight.intensity = 0.65;
+                L.spotL.intensity = 1.85;
+                L.spotR.intensity = 1.85;
+                L.cyanRimL.intensity = 2.8;
+                L.cyanRimR.intensity = 2.8;
+                L.limeSignGlow.intensity = 2.1;
+                L.windowSun.intensity = 1.6;
+                btn.textContent = 'Light: Cyan';
+                showToast('Glacier Cyan & Neon-Lime Accent Mode');
+            } else {
+                L.ambient.intensity = 0.16;
+                L.keyLight.intensity = 0.42;
+                L.spotL.intensity = 2.5;
+                L.spotR.intensity = 2.5;
+                L.cyanRimL.intensity = 2.2;
+                L.cyanRimR.intensity = 2.2;
+                L.limeSignGlow.intensity = 2.4;
+                L.windowSun.intensity = 0.9;
+                btn.textContent = 'Light: Afterhours';
+                showToast('Afterhours Showroom Spotlight Mode');
+            }
+        }
+
+        function setupInputControls(domEl) {
+            const o = state.orbit;
+
+            // Mouse orbit
+            domEl.addEventListener('mousedown', (e) => {
+                o.isDragging = true;
+                o.prevX = e.clientX;
+                o.prevY = e.clientY;
+            });
+
+            window.addEventListener('mousemove', (e) => {
+                if (!o.isDragging) return;
+                const dx = e.clientX - o.prevX;
+                const dy = e.clientY - o.prevY;
+                o.prevX = e.clientX;
+                o.prevY = e.clientY;
+
+                o.desiredTheta = THREE.MathUtils.clamp(o.desiredTheta - dx * 0.0055, -0.95, 0.95);
+                o.desiredPhi = THREE.MathUtils.clamp(o.desiredPhi - dy * 0.0045, 0.62, 1.52);
+            });
+
+            window.addEventListener('mouseup', () => {
+                o.isDragging = false;
+            });
+
+            // Scroll wheel zoom
+            domEl.addEventListener('wheel', (e) => {
+                e.preventDefault();
+                o.desiredRadius = THREE.MathUtils.clamp(o.desiredRadius + e.deltaY * 0.009, 6.2, 24.0);
+            }, { passive: false });
+
+            // Touch drag & pinch-to-zoom
+            domEl.addEventListener('touchstart', (e) => {
+                if (e.touches.length === 1) {
+                    o.isDragging = true;
+                    o.prevX = e.touches[0].clientX;
+                    o.prevY = e.touches[0].clientY;
+                } else if (e.touches.length === 2) {
+                    o.isDragging = false;
+                    const dx = e.touches[0].clientX - e.touches[1].clientX;
+                    const dy = e.touches[0].clientY - e.touches[1].clientY;
+                    o.pinchDist = Math.hypot(dx, dy);
+                }
+            }, { passive: true });
+
+            domEl.addEventListener('touchmove', (e) => {
+                if (e.touches.length === 1 && o.isDragging) {
+                    const dx = e.touches[0].clientX - o.prevX;
+                    const dy = e.touches[0].clientY - o.prevY;
+                    o.prevX = e.touches[0].clientX;
+                    o.prevY = e.touches[0].clientY;
+                    o.desiredTheta = THREE.MathUtils.clamp(o.desiredTheta - dx * 0.0065, -0.95, 0.95);
+                    o.desiredPhi = THREE.MathUtils.clamp(o.desiredPhi - dy * 0.0055, 0.62, 1.52);
+                } else if (e.touches.length === 2) {
+                    const dx = e.touches[0].clientX - e.touches[1].clientX;
+                    const dy = e.touches[0].clientY - e.touches[1].clientY;
+                    const dist = Math.hypot(dx, dy);
+                    if (o.pinchDist > 0) {
+                        const delta = (o.pinchDist - dist) * 0.04;
+                        o.desiredRadius = THREE.MathUtils.clamp(o.desiredRadius + delta, 6.2, 24.0);
+                    }
+                    o.pinchDist = dist;
+                }
+            }, { passive: true });
+
+            domEl.addEventListener('touchend', () => {
+                o.isDragging = false;
+                o.pinchDist = 0;
+            });
+
+            // UI Button Bindings
+            document.querySelectorAll('.cam-btn').forEach(btn => {
+                btn.addEventListener('click', () => applyCameraPreset(btn.dataset.cam));
+            });
+
+            document.getElementById('toggle-bikes-btn').addEventListener('click', (e) => {
+                state.showPlaceholderBikes = !state.showPlaceholderBikes;
+                if (state.placeholderBikes.left) state.placeholderBikes.left.visible = state.showPlaceholderBikes;
+                if (state.placeholderBikes.right) state.placeholderBikes.right.visible = state.showPlaceholderBikes;
+
+                if (state.showPlaceholderBikes) {
+                    e.target.textContent = 'Bikes: Preview';
+                    e.target.classList.add('btn-active-lime');
+                    e.target.classList.remove('text-slate-300');
+                    showToast('Showing Hero Impulse & Kawasaki KLX 230R placeholders');
+                } else {
+                    e.target.textContent = 'Bikes: Empty Slots';
+                    e.target.classList.remove('btn-active-lime');
+                    e.target.classList.add('text-slate-300');
+                    showToast('Turntables cleared — ready for your custom 3D models');
+                }
+            });
+
+            document.getElementById('toggle-spin-btn').addEventListener('click', (e) => {
+                state.spinEnabled = !state.spinEnabled;
+                if (state.spinEnabled) {
+                    e.target.textContent = 'Spin: On';
+                    e.target.classList.add('btn-active-cyan');
+                    e.target.classList.remove('text-slate-300');
+                } else {
+                    e.target.textContent = 'Spin: Off';
+                    e.target.classList.remove('btn-active-cyan');
+                    e.target.classList.add('text-slate-300');
+                }
+            });
+
+            document.getElementById('toggle-mood-btn').addEventListener('click', cycleLightingMode);
+
+            document.getElementById('toggle-hud-btn').addEventListener('click', (e) => {
+                state.hudVisible = !state.hudVisible;
+                const controls = document.getElementById('studio-controls');
+                const badge = document.getElementById('hud-badge');
+                if (state.hudVisible) {
+                    controls.classList.remove('opacity-0', 'pointer-events-none', 'translate-y-4');
+                    badge.classList.remove('opacity-0', 'pointer-events-none');
+                    e.target.textContent = 'Hide UI';
+                } else {
+                    controls.classList.add('opacity-0', 'pointer-events-none', 'translate-y-4');
+                    badge.classList.add('opacity-0', 'pointer-events-none');
+                    e.target.textContent = 'Show UI';
+                }
+            });
+        }
+
+        // =========================================================================
+        // 10. PUBLIC INTEGRATION API FOR YOUR EXISTING 3D BIKE MODELS
+        // =========================================================================
+        /**
+         * Drop your own procedural voxel Hero Impulse & Kawasaki KLX 230R Three.js
+         * Groups/Meshes directly onto the turntables:
+         *   window.DirtShackGarage.mountLeftBike(heroImpulseGroup);
+         *   window.DirtShackGarage.mountRightBike(klx230rGroup);
+         */
+        window.DirtShackGarage = {
+            mountLeftBike(object3D) {
+                if (!state.leftBikeMount) return;
+                while (state.leftBikeMount.children.length) {
+                    state.leftBikeMount.remove(state.leftBikeMount.children[0]);
+                }
+                if (object3D) state.leftBikeMount.add(object3D);
+            },
+            mountRightBike(object3D) {
+                if (!state.rightBikeMount) return;
+                while (state.rightBikeMount.children.length) {
+                    state.rightBikeMount.remove(state.rightBikeMount.children[0]);
+                }
+                if (object3D) state.rightBikeMount.add(object3D);
+            },
+            clearTurntables() {
+                this.mountLeftBike(null);
+                this.mountRightBike(null);
+            },
+            getScene: () => state.scene,
+            getCamera: () => state.camera,
+            setCameraPreset: applyCameraPreset
+        };
+
+        // =========================================================================
+        // 11. INITIALIZATION & ANIMATION LOOP
+        // =========================================================================
+        function initScene() {
+            try {
+                const container = document.getElementById('canvas-container');
+                const width = container.clientWidth || window.innerWidth;
+                const height = container.clientHeight || window.innerHeight;
+
+                // Scene with pure #000000 void background & matching seamless edge fog
+                const scene = new THREE.Scene();
+                scene.background = new THREE.Color(0x000000);
+                scene.fog = new THREE.FogExp2(0x000000, 0.026);
+                state.scene = scene;
+
+                // Wide cinematic lens (36deg FOV keeps voxel geometry crisp & architectural)
+                const camera = new THREE.PerspectiveCamera(36, width / height, 0.2, 80);
+                state.camera = camera;
+
+                const renderer = new THREE.WebGLRenderer({
+                    antialias: true,
+                    powerPreference: 'high-performance'
+                });
+                renderer.setSize(width, height);
+                renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+                renderer.shadowMap.enabled = true;
+                renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+                renderer.outputEncoding = THREE.sRGBEncoding;
+                renderer.toneMapping = THREE.ACESFilmicToneMapping;
+                renderer.toneMappingExposure = 1.12;
+                container.insertBefore(renderer.domElement, container.firstChild);
+                state.renderer = renderer;
+
+                // Build Workshop World
+                buildInterlockingFloor(scene);
+                buildArchitecture(scene);
+                buildFoodForestWindowView(scene);
+                buildDirtShackWallSign(scene);
+                buildWorkshopProps(scene);
+                buildLighting(scene);
+
+                // Build Dual Glowing Showcase Turntables in clean central lower-middle zone
+                const leftTT = buildTurntable(-3.15, 1.48, 0x00e5ff);
+                const rightTT = buildTurntable(3.15, 1.48, 0x00e5ff);
+                scene.add(leftTT.baseGroup);
+                scene.add(rightTT.baseGroup);
+
+                state.turntableLeft = leftTT.spinner;
+                state.turntableRight = rightTT.spinner;
+                state.leftBikeMount = leftTT.bikeMount;
+                state.rightBikeMount = rightTT.bikeMount;
+
+                // Mount toggleable procedural voxel placeholder bikes:
+                // Left: Hero Impulse (Red / White / Black dual-sport)
+                const heroImpulse = buildVoxelDirtBike({
+                    primaryColor: 0xdc2626,
+                    accentColor: 0xf8fafc,
+                    frameColor: 0x1e242c,
+                    seatColor: 0x111317,
+                    panelColor: 0xf8fafc,
+                    rimColor: 0x94a3b8,
+                    forkGuardColor: 0x111317,
+                    cowlColor: 0xdc2626,
+                    gripColor: 0x1e293b,
+                    shockColor: 0xef4444,
+                    hasHeadlight: true
+                });
+                heroImpulse.rotation.y = 0.52;
+                state.leftBikeMount.add(heroImpulse);
+                state.placeholderBikes.left = heroImpulse;
+
+                // Right: Kawasaki KLX 230R (Neon-Lime / Black trail dirt bike)
+                const klx230r = buildVoxelDirtBike({
+                    primaryColor: 0x84cc16,
+                    accentColor: 0x0f172a,
+                    frameColor: 0x181c22,
+                    seatColor: 0x111317,
+                    panelColor: 0xf8fafc,
+                    rimColor: 0x334155,
+                    forkGuardColor: 0x84cc16,
+                    cowlColor: 0xf8fafc,
+                    gripColor: 0x84cc16,
+                    shockColor: 0xa3e635,
+                    hasHeadlight: false
+                });
+                klx230r.rotation.y = Math.PI - 0.52;
+                state.rightBikeMount.add(klx230r);
+                state.placeholderBikes.right = klx230r;
+
+                // Controls & Responsive Framing
+                setupInputControls(renderer.domElement);
+                applyCameraPreset('hero');
+
+                // Snap initial camera position immediately so there's no first-frame jump
+                state.orbit.theta = state.orbit.desiredTheta;
+                state.orbit.phi = state.orbit.desiredPhi;
+                state.orbit.radius = state.orbit.desiredRadius;
+                state.orbit.target.copy(state.orbit.desiredTarget);
+
+                // Handle resize fluidly
+                window.addEventListener('resize', () => {
+                    const w = container.clientWidth || window.innerWidth;
+                    const h = container.clientHeight || window.innerHeight;
+                    camera.aspect = w / Math.max(1, h);
+                    camera.updateProjectionMatrix();
+                    renderer.setSize(w, h);
+                });
+
+                // Fade out loader cleanly
+                const loader = document.getElementById('loader');
+                if (loader) {
+                    loader.classList.add('opacity-0');
+                    setTimeout(() => loader.remove(), 750);
+                }
+
+                // Render one initial frame so the canvas is ready even if paused off-screen
+                state.renderer.render(state.scene, state.camera);
+                if (isParentVisible && !document.hidden && garageRafId === null) {
+                    garageRafId = requestAnimationFrame(animate);
+                }
+            } catch (err) {
+                console.error('Failed to initialize 3D Garage Scene:', err);
+                const loader = document.getElementById('loader');
+                if (loader) {
+                    loader.innerHTML = '<p class="text-sm text-red-400 px-6 text-center">WebGL could not be initialized on this device.</p>';
+                }
+            }
+        }
+
+        let garageRafId = null;
+        let isParentVisible = (window.self === window.top);
+
+        window.addEventListener('message', (e) => {
+            if (e.data && e.data.type === 'garage-visibility') {
+                isParentVisible = Boolean(e.data.visible);
+                if (isParentVisible && !document.hidden && garageRafId === null && state.renderer) {
+                    state.clock.getDelta();
+                    garageRafId = requestAnimationFrame(animate);
+                }
+            }
+        });
+
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden && isParentVisible && garageRafId === null && state.renderer) {
+                state.clock.getDelta();
+                garageRafId = requestAnimationFrame(animate);
+            }
+        });
+
+        function animate() {
+            if (!isParentVisible || document.hidden) {
+                garageRafId = null;
+                return;
+            }
+            garageRafId = requestAnimationFrame(animate);
+
+            const dt = Math.min(state.clock.getDelta(), 0.05);
+            const elapsed = state.clock.elapsedTime;
+            const o = state.orbit;
+
+            // Smooth camera orbit interpolation
+            const damp = 1 - Math.exp(-6.5 * dt);
+            o.theta += (o.desiredTheta - o.theta) * damp;
+            o.phi += (o.desiredPhi - o.phi) * damp;
+            o.radius += (o.desiredRadius - o.radius) * damp;
+            o.target.lerp(o.desiredTarget, damp);
+
+            const sinPhi = Math.sin(o.phi);
+            state.camera.position.set(
+                o.target.x + o.radius * sinPhi * Math.sin(o.theta),
+                o.target.y + o.radius * Math.cos(o.phi),
+                o.target.z + o.radius * sinPhi * Math.cos(o.theta)
+            );
+            state.camera.lookAt(o.target);
+
+            // Spin showcase turntables gently
+            if (state.spinEnabled) {
+                if (state.turntableLeft) state.turntableLeft.rotation.y += dt * 0.42;
+                if (state.turntableRight) state.turntableRight.rotation.y -= dt * 0.42;
+            }
+
+            // Gentle breeze sway on the outdoor food forest canopies
+            for (let i = 0; i < state.animatedLeaves.length; i++) {
+                const item = state.animatedLeaves[i];
+                item.mesh.rotation.z = item.baseRotZ + Math.sin(elapsed * 1.4 + item.phase) * 0.032;
+            }
+
+            // Subtle breathing pulse on DirtShack neon-lime sign halo
+            if (state.signHaloMat) {
+                state.signHaloMat.emissiveIntensity = 1.9 + Math.sin(elapsed * 2.2) * 0.22;
+            }
+
+            // Slow drift on workshop dust motes
+            if (state.animatedParticles) {
+                state.animatedParticles.position.y = Math.sin(elapsed * 0.35) * 0.14;
+                state.animatedParticles.rotation.y = elapsed * 0.015;
+            }
+
+            state.renderer.render(state.scene, state.camera);
+        }
+
+        // Start 3D scene after window load
+        window.onload = function () {
+            initScene();
+        };
+    </script>
+</body>
+</html>
