@@ -605,6 +605,42 @@
       will-change: width, height, border-radius, transform, opacity;
     }
 
+    /* Organic Soil / Dirt Descent & Pitch-Black Cavern Veil (Garden -> Dirt -> Black -> Garage Lights) */
+    #forest-dirt-veil {
+      position: absolute;
+      inset: 0;
+      z-index: 14;
+      pointer-events: none;
+      opacity: 0;
+      overflow: hidden;
+      background: #1a1009;
+      will-change: opacity;
+    }
+
+    #forest-dirt-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      transform-origin: center center;
+      will-change: transform;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      #forest-dirt-canvas {
+        transform: none !important;
+      }
+    }
+
+    #forest-blackout-veil {
+      position: absolute;
+      inset: 0;
+      z-index: 15;
+      pointer-events: none;
+      opacity: 0;
+      background: #000000;
+      will-change: opacity;
+    }
+
     /* Live 3D Voxel Garage Layer Sitting Directly Behind the Shrinking Garden Window */
     #garage-stage-layer {
       position: absolute;

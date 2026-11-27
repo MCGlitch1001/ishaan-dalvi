@@ -2161,16 +2161,39 @@
         dustMotes.position.y = Math.sin(time * 0.55) * 0.16;
         dustMotes.rotation.y = time * 0.025;
 
-        // 3. 2-Phase Scroll Track (Zoom into 3D garden -> Full-screen 1st-person clearing hold, then natural scroll into The Garage):
+        // 3. 4-Phase Scroll Track (Zoom into 3D garden -> 1st-person clearing -> Transform into Dirt -> Fade to Black):
+        //    0.00..0.34: Zoom into 3D garden from centered VisionOS card
+        //    0.34..0.62: Full-screen 1st-person clearing hold with hotspots
+        //    0.62..0.82: Camera pitches down into forest floor & transforms into rich dark dirt
+        //    0.80..0.96: Dirt fades smoothly to pure pitch black (#000000) before entering The Garage
         const rawProgress = getScrollProgress();
-        smoothedProgress = THREE.MathUtils.damp(smoothedProgress, rawProgress, 7.5, dt);
-        if (Math.abs(smoothedProgress - rawProgress) < 0.0004) smoothedProgress = rawProgress;
+        if (prefersReducedMotion) {
+          smoothedProgress = rawProgress;
+        } else {
+          smoothedProgress = THREE.MathUtils.damp(smoothedProgress, rawProgress, 7.5, dt);
+          if (Math.abs(smoothedProgress - rawProgress) < 0.0004) smoothedProgress = rawProgress;
+        }
 
-        const zoomLinear = clampVal(smoothedProgress / 0.45, 0, 1);
+        const zoomLinear = clampVal(smoothedProgress / 0.34, 0, 1);
         const zoomT = easeInOutCubic(zoomLinear);
+        const dirtLinear = clampVal((smoothedProgress - 0.62) / 0.20, 0, 1);
+        const dirtT = easeInOutCubic(dirtLinear);
+        const blackLinear = clampVal((smoothedProgress - 0.80) / 0.16, 0, 1);
+        const blackT = easeInOutCubic(blackLinear);
+        const isBlackoutReached = blackLinear >= 0.99;
 
         if (stickyStage) {
-          stickyStage.style.backgroundColor = 'transparent';
+          stickyStage.style.backgroundColor = smoothedProgress >= 0.62 ? '#000000' : 'transparent';
+        }
+        if (dirtVeil) {
+          dirtVeil.style.opacity = isBlackoutReached ? '0' : dirtT.toFixed(3);
+        }
+        if (dirtCanvas && !prefersReducedMotion) {
+          const dirtScale = 1.02 + dirtT * 0.14 + blackT * 0.06;
+          dirtCanvas.style.transform = `scale(${dirtScale.toFixed(3)})`;
+        }
+        if (blackoutVeil) {
+          blackoutVeil.style.opacity = (isBlackoutReached ? 1 : blackT).toFixed(3);
         }
 
         if (viewportFrame) {
@@ -2181,14 +2204,14 @@
           const startH = Math.min(820, screenH - pad);
           const startRadius = screenW >= 640 ? 28 : 24;
 
-          if (smoothedProgress >= 0.45) {
+          if (smoothedProgress >= 0.34) {
             viewportFrame.style.width = `${screenW}px`;
             viewportFrame.style.height = `${screenH}px`;
             viewportFrame.style.transform = '';
             viewportFrame.style.borderRadius = '0px';
             viewportFrame.style.borderColor = 'transparent';
-            viewportFrame.style.opacity = '1';
-            viewportFrame.style.pointerEvents = 'auto';
+            viewportFrame.style.opacity = isBlackoutReached ? '0' : '1';
+            viewportFrame.style.pointerEvents = (dirtLinear > 0.05 || isBlackoutReached) ? 'none' : 'auto';
           } else {
             const curW = startW + (screenW - startW) * zoomT;
             const curH = startH + (screenH - startH) * zoomT;
@@ -2206,33 +2229,33 @@
         }
 
         if (heroTitleOverlay) {
-          const titleFade = 1 - clampVal(smoothedProgress / 0.22, 0, 1);
+          const titleFade = 1 - clampVal(smoothedProgress / 0.18, 0, 1);
           heroTitleOverlay.style.opacity = titleFade.toFixed(3);
-          heroTitleOverlay.style.transform = `translateY(${(-Math.min(smoothedProgress, 0.30) * 140).toFixed(1)}px) scale(${(1 - Math.min(smoothedProgress, 0.30) * 0.24).toFixed(3)})`;
+          heroTitleOverlay.style.transform = `translateY(${(-Math.min(smoothedProgress, 0.25) * 140).toFixed(1)}px) scale(${(1 - Math.min(smoothedProgress, 0.25) * 0.24).toFixed(3)})`;
         }
 
         if (zoomBar) {
           zoomBar.style.width = `${Math.round(zoomT * 100)}%`;
         }
         if (scrollHint) {
-          scrollHint.style.opacity = (smoothedProgress >= 0.40 || activeHotspotKey !== null) ? '0' : '1';
+          scrollHint.style.opacity = (smoothedProgress >= 0.32 || activeHotspotKey !== null) ? '0' : '1';
         }
         if (garageCue) {
-          garageCue.style.opacity = (smoothedProgress >= 0.50 && rawProgress <= 0.96 && activeHotspotKey === null) ? '1' : '0';
+          garageCue.style.opacity = (smoothedProgress >= 0.40 && rawProgress <= 0.62 && activeHotspotKey === null) ? '1' : '0';
         }
 
-        if ((rawProgress < 0.40 || rawProgress > 0.99) && activeHotspotKey !== null) {
+        if ((rawProgress < 0.32 || rawProgress > 0.62) && activeHotspotKey !== null) {
           resetHotspotFocus();
         }
 
         // 4. Smoothly Damp Look-Around Offsets
-        const activeTargetYaw = (activeHotspotKey === null && zoomT > 0.75) ? targetYawOffset : 0;
-        const activeTargetPitch = (activeHotspotKey === null && zoomT > 0.75) ? targetPitchOffset : 0;
+        const activeTargetYaw = (activeHotspotKey === null && zoomT > 0.75 && dirtLinear < 0.05) ? targetYawOffset : 0;
+        const activeTargetPitch = (activeHotspotKey === null && zoomT > 0.75 && dirtLinear < 0.05) ? targetPitchOffset : 0;
 
         smoothedYawOffset = THREE.MathUtils.damp(smoothedYawOffset, activeTargetYaw, 4.5, dt);
         smoothedPitchOffset = THREE.MathUtils.damp(smoothedPitchOffset, activeTargetPitch, 4.5, dt);
 
-        // 5. Compute Target Camera Position & LookAt
+        // 5. Compute Target Camera Position & LookAt (gently pitch down into the soil during dirt descent)
         if (activeHotspotKey && activeHotspotKey !== 'anthills' && HOTSPOTS[activeHotspotKey]) {
           const spot = HOTSPOTS[activeHotspotKey];
           targetCamPos.copy(spot.closeCamPos);
@@ -2241,8 +2264,13 @@
           evalCubicBezier(P0_POS, P1_POS, P2_POS, P3_POS, zoomT, targetCamPos);
           baseLookAt.lerpVectors(LOOK_START, LOOK_END, zoomT);
 
+          if (dirtT > 0) {
+            targetCamPos.y -= dirtT * 1.18;
+            baseLookAt.y -= dirtT * 3.85;
+          }
+
           const forwardDist = targetCamPos.distanceTo(baseLookAt);
-          const lookInfluence = clampVal((zoomT - 0.75) / 0.25, 0, 1);
+          const lookInfluence = clampVal((zoomT - 0.75) / 0.25, 0, 1) * (1 - dirtT);
 
           targetLookAt.set(
             baseLookAt.x + Math.sin(smoothedYawOffset) * forwardDist * lookInfluence,
@@ -2263,7 +2291,7 @@
         camera.lookAt(currentLookAt);
 
         // 6. Project 4 Frosted-Glass Dialogue Pointers during the Full-Screen Hold
-        const showPointers = (rawProgress >= 0.42 && rawProgress <= 0.98) && (activeHotspotKey === null);
+        const showPointers = (rawProgress >= 0.34 && rawProgress <= 0.62) && (activeHotspotKey === null);
         const viewW = window.innerWidth;
         const viewH = window.innerHeight;
 
@@ -2297,8 +2325,8 @@
           el.classList.add('is-active');
         });
 
-        // Skip rendering the 3D garden once fully inside The Garage hold to save GPU
-        if (!is2DCavernActive) {
+        // Skip rendering the 3D garden once fully blacked out to save GPU
+        if (!is2DCavernActive && !isBlackoutReached) {
           renderer.render(scene, camera);
         }
       }
@@ -2306,8 +2334,38 @@
       forestRafId = requestAnimationFrame(animateForest);
     }
 
-    // Garage section is now embedded via iframe (garage.html) inside #garage-stage-layer.
-    // Forward wheel scroll events from the embedded garage iframe so the user can scroll past it.
+    // Garage section is embedded via iframe (garage.html) inside #garage-section.
+    // Drive its lights-on sequence as it enters view out of the pitch-black garden exit,
+    // and forward wheel scroll events from the iframe so the user can scroll past it.
+    (function syncGarageLightsOnScroll() {
+      const garageSection = document.getElementById('garage-section');
+      const garageIframe = garageSection ? garageSection.querySelector('iframe') : null;
+      if (!garageSection || !garageIframe) return;
+
+      let lastSentLevel = -1;
+      function updateGarageLights() {
+        const rect = garageSection.getBoundingClientRect();
+        const vh = window.innerHeight || 1;
+        // 0 when garage top is at/below 88% viewport height; 1 when garage top reaches 18% viewport height
+        const raw = (vh * 0.88 - rect.top) / (vh * 0.70);
+        const level = Math.max(0, Math.min(1, raw));
+        if (Math.abs(level - lastSentLevel) > 0.004) {
+          lastSentLevel = level;
+          try {
+            garageIframe.contentWindow.postMessage({ type: 'garage-lights', level }, '*');
+          } catch (_) {}
+        }
+      }
+
+      window.addEventListener('scroll', updateGarageLights, { passive: true });
+      window.addEventListener('resize', updateGarageLights, { passive: true });
+      garageIframe.addEventListener('load', () => {
+        lastSentLevel = -1;
+        updateGarageLights();
+      });
+      updateGarageLights();
+    })();
+
     window.addEventListener('message', (e) => {
       if (e.data && e.data.type === 'garage-scroll' && typeof e.data.deltaY === 'number') {
         window.scrollBy({ top: e.data.deltaY, left: 0, behavior: 'instant' });

@@ -91,6 +91,8 @@
     <div id="canvas-container">
         <!-- Seamless black void vignette so the diorama melts into page & footer -->
         <div class="void-vignette"></div>
+        <!-- Pitch-black cavern blackout veil when embedded (lifted as shop lights power on) -->
+        <div id="garage-blackout" class="pointer-events-none absolute inset-0 z-40 bg-black"></div>
 
         <!-- Subtle Loading Overlay -->
         <div id="loader" class="absolute inset-0 z-30 flex flex-col items-center justify-center bg-black transition-opacity duration-700">
@@ -198,6 +200,11 @@
             lightingMode: 'shop', // 'shop' | 'cyber' | 'night'
             hudVisible: true,
             lights: {},
+            baseLights: {},
+            isEmbedded: window.parent !== window,
+            targetLightsLevel: window.parent !== window ? 0 : 1,
+            currentLightsLevel: window.parent !== window ? 0 : 1,
+            prefersReducedMotion: !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches),
             animatedParticles: null,
             animatedLeaves: [],
             signHaloMat: null,
@@ -1444,6 +1451,18 @@
                 ambient, keyLight, spotL, spotR, benchLight,
                 cyanRimL, cyanRimR, cyanFloorGlow, limeSignGlow, windowSun
             };
+            state.baseLights = {
+                ambient: 0.38,
+                keyLight: 1.15,
+                spotL: 2.2,
+                spotR: 2.2,
+                benchLight: 1.15,
+                cyanRimL: 1.55,
+                cyanRimR: 1.55,
+                cyanFloorGlow: 0.95,
+                limeSignGlow: 1.25,
+                windowSun: 2.3
+            };
 
             // Subtle floating workshop dust motes catching light
             const moteCount = 110;
@@ -1509,40 +1528,96 @@
             const btn = document.getElementById('toggle-mood-btn');
 
             if (next === 'shop') {
-                L.ambient.intensity = 0.38;
-                L.keyLight.intensity = 1.15;
-                L.spotL.intensity = 2.2;
-                L.spotR.intensity = 2.2;
-                L.cyanRimL.intensity = 1.55;
-                L.cyanRimR.intensity = 1.55;
-                L.limeSignGlow.intensity = 1.25;
-                L.windowSun.intensity = 2.3;
+                state.baseLights.ambient = 0.38;
+                state.baseLights.keyLight = 1.15;
+                state.baseLights.spotL = 2.2;
+                state.baseLights.spotR = 2.2;
+                state.baseLights.cyanRimL = 1.55;
+                state.baseLights.cyanRimR = 1.55;
+                state.baseLights.limeSignGlow = 1.25;
+                state.baseLights.windowSun = 2.3;
                 btn.textContent = 'Light: Shop';
                 showToast('Cool Daylight Shop Lighting + Cyan Rim');
             } else if (next === 'cyber') {
-                L.ambient.intensity = 0.24;
-                L.keyLight.intensity = 0.65;
-                L.spotL.intensity = 1.85;
-                L.spotR.intensity = 1.85;
-                L.cyanRimL.intensity = 2.8;
-                L.cyanRimR.intensity = 2.8;
-                L.limeSignGlow.intensity = 2.1;
-                L.windowSun.intensity = 1.6;
+                state.baseLights.ambient = 0.24;
+                state.baseLights.keyLight = 0.65;
+                state.baseLights.spotL = 1.85;
+                state.baseLights.spotR = 1.85;
+                state.baseLights.cyanRimL = 2.8;
+                state.baseLights.cyanRimR = 2.8;
+                state.baseLights.limeSignGlow = 2.1;
+                state.baseLights.windowSun = 1.6;
                 btn.textContent = 'Light: Cyan';
                 showToast('Glacier Cyan & Neon-Lime Accent Mode');
             } else {
-                L.ambient.intensity = 0.16;
-                L.keyLight.intensity = 0.42;
-                L.spotL.intensity = 2.5;
-                L.spotR.intensity = 2.5;
-                L.cyanRimL.intensity = 2.2;
-                L.cyanRimR.intensity = 2.2;
-                L.limeSignGlow.intensity = 2.4;
-                L.windowSun.intensity = 0.9;
+                state.baseLights.ambient = 0.16;
+                state.baseLights.keyLight = 0.42;
+                state.baseLights.spotL = 2.5;
+                state.baseLights.spotR = 2.5;
+                state.baseLights.cyanRimL = 2.2;
+                state.baseLights.cyanRimR = 2.2;
+                state.baseLights.limeSignGlow = 2.4;
+                state.baseLights.windowSun = 0.9;
                 btn.textContent = 'Light: Afterhours';
                 showToast('Afterhours Showroom Spotlight Mode');
             }
+            applyGarageLightsLevel(state.currentLightsLevel);
         }
+
+        function smoothstep(edge0, edge1, x) {
+            const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+            return t * t * (3 - 2 * t);
+        }
+
+        function applyGarageLightsLevel(level) {
+            const L = state.lights;
+            const B = state.baseLights;
+            if (!L || !B || !L.keyLight) return;
+
+            const overheadCurve = smoothstep(0.00, 0.50, level);
+            const mainCurve = smoothstep(0.18, 0.88, level);
+            const accentCurve = smoothstep(0.42, 1.00, level);
+
+            if (state.renderer) {
+                state.renderer.toneMappingExposure = 1.12 * smoothstep(0.00, 0.58, level);
+            }
+
+            L.spotL.intensity = B.spotL * overheadCurve;
+            L.spotR.intensity = B.spotR * overheadCurve;
+            L.benchLight.intensity = B.benchLight * overheadCurve;
+
+            L.ambient.intensity = B.ambient * mainCurve;
+            L.keyLight.intensity = B.keyLight * mainCurve;
+            L.cyanRimL.intensity = B.cyanRimL * mainCurve;
+            L.cyanRimR.intensity = B.cyanRimR * mainCurve;
+            L.cyanFloorGlow.intensity = B.cyanFloorGlow * mainCurve;
+            L.windowSun.intensity = B.windowSun * mainCurve;
+
+            L.limeSignGlow.intensity = B.limeSignGlow * accentCurve;
+
+            const blackoutEl = document.getElementById('garage-blackout');
+            if (blackoutEl) {
+                const veilOpacity = 1 - smoothstep(0.00, 0.24, level);
+                blackoutEl.style.opacity = veilOpacity.toFixed(3);
+            }
+
+            const hudBadge = document.getElementById('hud-badge');
+            const toggleHudBtn = document.getElementById('toggle-hud-btn');
+            const studioControls = document.getElementById('studio-controls');
+            const hudAlpha = smoothstep(0.50, 1.00, level);
+            if (hudBadge) hudBadge.style.opacity = state.hudVisible ? hudAlpha.toFixed(3) : '0';
+            if (toggleHudBtn) toggleHudBtn.style.opacity = hudAlpha.toFixed(3);
+            if (studioControls) {
+                studioControls.style.opacity = state.hudVisible ? hudAlpha.toFixed(3) : '0';
+                studioControls.style.pointerEvents = (state.hudVisible && hudAlpha > 0.5) ? 'auto' : 'none';
+            }
+        }
+
+        window.addEventListener('message', (e) => {
+            if (e.data && e.data.type === 'garage-lights' && typeof e.data.level === 'number') {
+                state.targetLightsLevel = Math.max(0, Math.min(1, e.data.level));
+            }
+        });
 
         function setupInputControls(domEl) {
             const o = state.orbit;
@@ -1747,6 +1822,7 @@
                 buildDirtShackWallSign(scene);
                 buildWorkshopProps(scene);
                 buildLighting(scene);
+                applyGarageLightsLevel(state.currentLightsLevel);
 
                 // Build Dual Glowing Showcase Turntables in clean central lower-middle zone
                 const leftTT = buildTurntable(-3.15, 1.48, 0x00e5ff);
@@ -1876,6 +1952,17 @@
             const elapsed = state.clock.elapsedTime;
             const o = state.orbit;
 
+            // Smoothly ramp garage lights on when entering from the pitch-black transition
+            if (Math.abs(state.currentLightsLevel - state.targetLightsLevel) > 0.0004) {
+                if (state.prefersReducedMotion) {
+                    state.currentLightsLevel = state.targetLightsLevel;
+                } else {
+                    const lightDamp = 1 - Math.exp(-7.0 * dt);
+                    state.currentLightsLevel += (state.targetLightsLevel - state.currentLightsLevel) * lightDamp;
+                }
+                applyGarageLightsLevel(state.currentLightsLevel);
+            }
+
             // Smooth camera orbit interpolation
             const damp = 1 - Math.exp(-6.5 * dt);
             o.theta += (o.desiredTheta - o.theta) * damp;
@@ -1899,7 +1986,8 @@
 
             // Subtle breathing pulse on DirtShack neon-lime sign halo
             if (state.signHaloMat) {
-                state.signHaloMat.emissiveIntensity = 1.9 + Math.sin(elapsed * 2.2) * 0.22;
+                const haloScale = smoothstep(0.42, 1.00, state.currentLightsLevel);
+                state.signHaloMat.emissiveIntensity = (1.9 + Math.sin(elapsed * 2.2) * 0.22) * haloScale;
             }
 
             // Slow drift on workshop dust motes
