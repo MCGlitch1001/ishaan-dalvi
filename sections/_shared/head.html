@@ -382,11 +382,12 @@
       overflow: hidden;
       mask-image: linear-gradient(to right, transparent, black 6%, black 94%, transparent);
       -webkit-mask-image: linear-gradient(to right, transparent, black 6%, black 94%, transparent);
-      padding: 8px 0;
+      padding: 10px 0;
     }
 
     .marquee-track {
       display: flex;
+      align-items: flex-start;
       width: max-content;
       gap: 16px;
       animation: marqueeScrollLeft 32s linear infinite;
@@ -397,8 +398,15 @@
       animation-duration: 36s;
     }
 
-    .marquee-shell:hover .marquee-track {
+    .marquee-shell:hover .marquee-track,
+    .marquee-shell:focus-within .marquee-track {
       animation-play-state: paused;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .marquee-track {
+        animation: none;
+      }
     }
 
     @keyframes marqueeScrollLeft {
@@ -413,11 +421,12 @@
 
     .project-logo-pill {
       display: inline-flex;
-      align-items: center;
-      gap: 14px;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: flex-start;
       min-height: 54px;
-      padding: 11px 22px 11px 13px;
-      border-radius: 9999px;
+      padding: 11px 20px 12px 13px;
+      border-radius: 26px;
       background: rgba(11, 15, 22, 0.64);
       backdrop-filter: blur(24px) saturate(180%);
       -webkit-backdrop-filter: blur(24px) saturate(180%);
@@ -426,7 +435,7 @@
       box-shadow: 0 16px 40px rgba(0, 0, 0, 0.65);
       color: #F5F7FA;
       cursor: pointer;
-      white-space: nowrap;
+      text-align: left;
       transition:
         transform 0.35s cubic-bezier(0.16, 1, 0.3, 1),
         border-color 0.25s ease,
@@ -437,6 +446,87 @@
       transform: translateY(-3px) scale(1.02);
       background: rgba(16, 24, 38, 0.84);
       border-color: rgba(186, 230, 253, 0.5);
+    }
+
+    .project-pill-header {
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+      white-space: nowrap;
+    }
+
+    .project-pill-desc-wrap {
+      width: 100%;
+      overflow: hidden;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      max-height: 120px;
+      max-width: 265px;
+      opacity: 1;
+    }
+
+    .project-pill-desc {
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      width: 248px;
+      white-space: normal;
+      font-size: 12.5px;
+      line-height: 1.48;
+      font-weight: 300;
+      color: #9BA4B5;
+      margin: 0;
+    }
+
+    @media (max-width: 640px) {
+      .project-pill-desc {
+        width: 224px;
+        font-size: 12px;
+      }
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      @supports ((animation-timeline: view()) and (animation-range: entry)) {
+        .marquee-shell {
+          view-timeline: --marquee-row-tl block;
+        }
+
+        @keyframes pillDescExtend {
+          from {
+            max-height: 0;
+            max-width: 0;
+            margin-top: 0;
+            padding-top: 0;
+            opacity: 0;
+            border-top-color: transparent;
+          }
+          to {
+            max-height: 120px;
+            max-width: 265px;
+            margin-top: 10px;
+            padding-top: 10px;
+            opacity: 1;
+            border-top-color: rgba(255, 255, 255, 0.08);
+          }
+        }
+
+        .project-pill-desc-wrap {
+          animation: pillDescExtend auto linear both;
+          animation-timeline: --marquee-row-tl;
+          animation-range: cover 12% cover 44%;
+        }
+      }
+    }
+
+    .marquee-shell.is-scroll-fallback .project-pill-desc-wrap {
+      max-height: calc(var(--pill-expand, 1) * 120px);
+      max-width: calc(var(--pill-expand, 1) * 265px);
+      margin-top: calc(var(--pill-expand, 1) * 10px);
+      padding-top: calc(var(--pill-expand, 1) * 10px);
+      opacity: var(--pill-expand, 1);
+      border-top-color: rgba(255, 255, 255, calc(var(--pill-expand, 1) * 0.08));
     }
 
     /* Project Detail Modal (Website Window + Side Description Panel) */
@@ -485,11 +575,11 @@
       }
     }
 
-    /* Section 3: 3D Food Forest Scroll-Zoom Track (Zoom In -> Full-Screen Hold -> Zoom Back Out) */
+    /* Section 3: 3D Food Forest Scroll-Zoom Track (Zoom In -> Full-Screen Hold) */
     .forest-scroll-track {
       position: relative;
       z-index: 10;
-      height: 540vh;
+      height: 260vh;
     }
 
     .forest-sticky-stage {
@@ -591,6 +681,22 @@
       overflow: hidden;
       border-top: none;
       border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    /* Smooth gradient bridge dissolving the 3D garage bottom edge into the footer */
+    .garage-footer-bridge {
+      position: relative;
+      z-index: 12;
+      height: clamp(88px, 12vh, 140px);
+      margin-bottom: -40px;
+      pointer-events: none;
+      background: linear-gradient(
+        to bottom,
+        #000000 0%,
+        rgba(3, 5, 10, 0.78) 42%,
+        rgba(3, 5, 10, 0.28) 76%,
+        transparent 100%
+      );
     }
 
     .garage-stage {

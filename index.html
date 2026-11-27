@@ -384,11 +384,12 @@
       overflow: hidden;
       mask-image: linear-gradient(to right, transparent, black 6%, black 94%, transparent);
       -webkit-mask-image: linear-gradient(to right, transparent, black 6%, black 94%, transparent);
-      padding: 8px 0;
+      padding: 10px 0;
     }
 
     .marquee-track {
       display: flex;
+      align-items: flex-start;
       width: max-content;
       gap: 16px;
       animation: marqueeScrollLeft 32s linear infinite;
@@ -399,8 +400,15 @@
       animation-duration: 36s;
     }
 
-    .marquee-shell:hover .marquee-track {
+    .marquee-shell:hover .marquee-track,
+    .marquee-shell:focus-within .marquee-track {
       animation-play-state: paused;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .marquee-track {
+        animation: none;
+      }
     }
 
     @keyframes marqueeScrollLeft {
@@ -415,11 +423,12 @@
 
     .project-logo-pill {
       display: inline-flex;
-      align-items: center;
-      gap: 14px;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: flex-start;
       min-height: 54px;
-      padding: 11px 22px 11px 13px;
-      border-radius: 9999px;
+      padding: 11px 20px 12px 13px;
+      border-radius: 26px;
       background: rgba(11, 15, 22, 0.64);
       backdrop-filter: blur(24px) saturate(180%);
       -webkit-backdrop-filter: blur(24px) saturate(180%);
@@ -428,7 +437,7 @@
       box-shadow: 0 16px 40px rgba(0, 0, 0, 0.65);
       color: #F5F7FA;
       cursor: pointer;
-      white-space: nowrap;
+      text-align: left;
       transition:
         transform 0.35s cubic-bezier(0.16, 1, 0.3, 1),
         border-color 0.25s ease,
@@ -439,6 +448,87 @@
       transform: translateY(-3px) scale(1.02);
       background: rgba(16, 24, 38, 0.84);
       border-color: rgba(186, 230, 253, 0.5);
+    }
+
+    .project-pill-header {
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+      white-space: nowrap;
+    }
+
+    .project-pill-desc-wrap {
+      width: 100%;
+      overflow: hidden;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      max-height: 120px;
+      max-width: 265px;
+      opacity: 1;
+    }
+
+    .project-pill-desc {
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      width: 248px;
+      white-space: normal;
+      font-size: 12.5px;
+      line-height: 1.48;
+      font-weight: 300;
+      color: #9BA4B5;
+      margin: 0;
+    }
+
+    @media (max-width: 640px) {
+      .project-pill-desc {
+        width: 224px;
+        font-size: 12px;
+      }
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      @supports ((animation-timeline: view()) and (animation-range: entry)) {
+        .marquee-shell {
+          view-timeline: --marquee-row-tl block;
+        }
+
+        @keyframes pillDescExtend {
+          from {
+            max-height: 0;
+            max-width: 0;
+            margin-top: 0;
+            padding-top: 0;
+            opacity: 0;
+            border-top-color: transparent;
+          }
+          to {
+            max-height: 120px;
+            max-width: 265px;
+            margin-top: 10px;
+            padding-top: 10px;
+            opacity: 1;
+            border-top-color: rgba(255, 255, 255, 0.08);
+          }
+        }
+
+        .project-pill-desc-wrap {
+          animation: pillDescExtend auto linear both;
+          animation-timeline: --marquee-row-tl;
+          animation-range: cover 12% cover 44%;
+        }
+      }
+    }
+
+    .marquee-shell.is-scroll-fallback .project-pill-desc-wrap {
+      max-height: calc(var(--pill-expand, 1) * 120px);
+      max-width: calc(var(--pill-expand, 1) * 265px);
+      margin-top: calc(var(--pill-expand, 1) * 10px);
+      padding-top: calc(var(--pill-expand, 1) * 10px);
+      opacity: var(--pill-expand, 1);
+      border-top-color: rgba(255, 255, 255, calc(var(--pill-expand, 1) * 0.08));
     }
 
     /* Project Detail Modal (Website Window + Side Description Panel) */
@@ -1628,6 +1718,9 @@
           btn.className = 'project-logo-pill';
           btn.setAttribute('aria-label', `Inspect ${proj.name}`);
 
+          const header = document.createElement('span');
+          header.className = 'project-pill-header';
+
           const iconCircle = document.createElement('span');
           iconCircle.className = 'w-10 h-10 rounded-full bg-white/[0.08] border border-cyan-300/28 flex items-center justify-center overflow-hidden p-1.5 shrink-0';
           iconCircle.appendChild(createRealLogoNode(proj, 'w-6 h-6'));
@@ -1636,8 +1729,20 @@
           labelSpan.className = 'text-[15px] sm:text-[15.5px] font-medium tracking-[-0.01em] text-[#F5F7FA]';
           labelSpan.textContent = proj.name;
 
-          btn.appendChild(iconCircle);
-          btn.appendChild(labelSpan);
+          header.appendChild(iconCircle);
+          header.appendChild(labelSpan);
+
+          const descWrap = document.createElement('span');
+          descWrap.className = 'project-pill-desc-wrap';
+
+          const descText = document.createElement('span');
+          descText.className = 'project-pill-desc';
+          descText.textContent = proj.description;
+
+          descWrap.appendChild(descText);
+
+          btn.appendChild(header);
+          btn.appendChild(descWrap);
           btn.addEventListener('click', () => openProjectModal(proj));
           track.appendChild(btn);
         });
@@ -1645,6 +1750,32 @@
 
       populateInfiniteTrack('marquee-built', BUILT_PROJECTS);
       populateInfiniteTrack('marquee-collab', COLLAB_PROJECTS);
+
+      if (!CSS.supports('(animation-timeline: view()) and (animation-range: entry)') &&
+          window.matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+        const shells = Array.from(document.querySelectorAll('.marquee-shell'));
+        if (shells.length) {
+          shells.forEach((shell) => {
+            shell.classList.add('is-scroll-fallback');
+            shell.style.setProperty('--pill-expand', '0');
+          });
+
+          const updatePillExpansion = () => {
+            const vh = window.innerHeight || 1;
+            shells.forEach((shell) => {
+              const rect = shell.getBoundingClientRect();
+              const coverRange = vh + rect.height;
+              const coverProgress = coverRange > 0 ? (vh - rect.top) / coverRange : 1;
+              const t = Math.min(1, Math.max(0, (coverProgress - 0.12) / 0.32));
+              shell.style.setProperty('--pill-expand', t.toFixed(3));
+            });
+          };
+
+          updatePillExpansion();
+          window.addEventListener('scroll', updatePillExpansion, { passive: true });
+          window.addEventListener('resize', updatePillExpansion, { passive: true });
+        }
+      }
     })();
 
     /**
@@ -1740,7 +1871,74 @@
       const mount = document.getElementById('forest-3d-canvas-wrap');
       const stickyStage = document.getElementById('forest-sticky-stage');
       const viewportFrame = document.getElementById('forest-viewport-frame');
+      const dirtVeil = document.getElementById('forest-dirt-veil');
+      const dirtCanvas = document.getElementById('forest-dirt-canvas');
+      const blackoutVeil = document.getElementById('forest-blackout-veil');
       const garageStageLayer = document.getElementById('garage-stage-layer');
+      const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      // Generate rich organic dark soil/loam texture once for the Garden -> Dirt -> Black transition
+      if (dirtCanvas) {
+        const dCtx = dirtCanvas.getContext('2d');
+        const dw = 512;
+        const dh = 512;
+        dirtCanvas.width = dw;
+        dirtCanvas.height = dh;
+
+        // Deep rich topsoil-to-subsoil vertical gradient
+        const baseGrad = dCtx.createLinearGradient(0, 0, 0, dh);
+        baseGrad.addColorStop(0.00, '#3a2314');
+        baseGrad.addColorStop(0.32, '#2a180d');
+        baseGrad.addColorStop(0.72, '#1b0f08');
+        baseGrad.addColorStop(1.00, '#0d0704');
+        dCtx.fillStyle = baseGrad;
+        dCtx.fillRect(0, 0, dw, dh);
+
+        // Deterministic PRNG for organic soil clods, humus flecks, and fine mineral grains
+        let seed = 1337;
+        const rand = () => {
+          seed = (seed * 16807) % 2147483647;
+          return (seed - 1) / 2147483646;
+        };
+
+        // Soft organic soil strata bands
+        for (let s = 0; s < 26; s++) {
+          const sy = rand() * dh;
+          const sh = 14 + rand() * 38;
+          dCtx.fillStyle = rand() > 0.5 ? 'rgba(64, 39, 22, 0.16)' : 'rgba(14, 8, 4, 0.22)';
+          dCtx.beginPath();
+          dCtx.ellipse(rand() * dw, sy, 90 + rand() * 190, sh * 0.5, (rand() - 0.5) * 0.18, 0, Math.PI * 2);
+          dCtx.fill();
+        }
+
+        // Rich soil granules & loam particles
+        for (let i = 0; i < 4200; i++) {
+          const x = rand() * dw;
+          const y = rand() * dh;
+          const r = 0.7 + rand() * 2.4;
+          const tone = rand();
+          if (tone < 0.35) {
+            dCtx.fillStyle = 'rgba(16, 9, 5, 0.48)';
+          } else if (tone < 0.72) {
+            dCtx.fillStyle = 'rgba(72, 44, 24, 0.34)';
+          } else if (tone < 0.92) {
+            dCtx.fillStyle = 'rgba(96, 61, 35, 0.26)';
+          } else {
+            // Subtle warm mineral / organic rootlet speck
+            dCtx.fillStyle = 'rgba(138, 96, 58, 0.22)';
+          }
+          dCtx.beginPath();
+          dCtx.arc(x, y, r, 0, Math.PI * 2);
+          dCtx.fill();
+        }
+
+        // Subtle vignette so edges feel deep and enveloping
+        const vig = dCtx.createRadialGradient(dw * 0.5, dh * 0.5, dw * 0.18, dw * 0.5, dh * 0.5, dw * 0.74);
+        vig.addColorStop(0, 'rgba(0, 0, 0, 0)');
+        vig.addColorStop(1, 'rgba(5, 3, 2, 0.62)');
+        dCtx.fillStyle = vig;
+        dCtx.fillRect(0, 0, dw, dh);
+      }
       const loadingOverlay = document.getElementById('forest-loading-overlay');
       const cavern2DCanvas = document.getElementById('ant-cavern-2d-canvas');
       const transitionVeil = document.getElementById('forest-view-transition-veil');

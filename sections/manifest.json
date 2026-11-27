@@ -1,7 +1,7 @@
 {
   "version": 1,
   "source_file": "index.html",
-  "source_sha256": "1ca7abbbd668172c906de6cf5ed1366ac42d07f00741ec377542fc6ccdeaebdb",
+  "source_sha256": "bc5b82d8c7c294ec2fa7dcdbb22e598b0c80d1d68c86a4ab8428c55680244d97",
   "doctype_and_html_open": "<!DOCTYPE html>\n<html lang=\"en\">\n",
   "head_file": "_shared/head.html",
   "between_head_and_body": "\n",
@@ -32,8 +32,8 @@
     },
     {
       "type": "section",
-      "id": "03-bio-engineering-nature-and-the-garage",
-      "file": "03-bio-engineering-nature-and-the-garage.html"
+      "id": "03-bio-engineering-nature",
+      "file": "03-bio-engineering-nature.html"
     },
     {
       "type": "raw",
@@ -41,8 +41,8 @@
     },
     {
       "type": "section",
-      "id": "04-off-road-and-trails",
-      "file": "04-off-road-and-trails.html"
+      "id": "04-the-garage-3d-motorcycles",
+      "file": "04-the-garage-3d-motorcycles.html"
     },
     {
       "type": "raw",
@@ -78,28 +78,28 @@
       "end_boundary": "Selected Software | TAP ANY APP TO INSPECT"
     },
     {
-      "id": "03-bio-engineering-nature-and-the-garage",
-      "file": "03-bio-engineering-nature-and-the-garage.html",
+      "id": "03-bio-engineering-nature",
+      "file": "03-bio-engineering-nature.html",
       "tag": "section",
       "descriptor": "<section#food-forest-section class=\"forest-scroll-track\">",
-      "title": "The Garage",
-      "start_boundary": "dirtshack.in \u2197 | ROLLING OUT GARAGE 3D MODELS | The Garage",
+      "title": "Bio Engineering Nature",
+      "start_boundary": "LOADING 3D GARDEN | Bio Engineering Nature | Scroll to enter the food forest",
       "end_boundary": "Soil | Soil | Thriving micro life, full of nutrients, self-sustaining."
     },
     {
-      "id": "04-off-road-and-trails",
-      "file": "04-off-road-and-trails.html",
+      "id": "04-the-garage-3d-motorcycles",
+      "file": "04-the-garage-3d-motorcycles.html",
       "tag": "section",
-      "descriptor": "<section class=\"reveal-section max-w-[1180px] mx-auto px-4 sm:px-6 py-20 (+5 more)\">",
-      "title": "Off-Road & Trails",
-      "start_boundary": "Off-Road & Trails | Dirt biking tracks and Sahyadri ridge hikes across Maharashtra. Tap or drop photos into any frame. | SAHYADRI RANGE \u2022 MH",
-      "end_boundary": "Replace photo | Field & Colony Logs | Micro-life habitats and seasonal canopy growth on the farm."
+      "descriptor": "<section#garage-section class=\"garage-section\">",
+      "title": null,
+      "start_boundary": "(no text content)",
+      "end_boundary": "(no text content)"
     },
     {
       "id": "05-footer",
       "file": "05-footer.html",
       "tag": "footer",
-      "descriptor": "<footer class=\"reveal-section max-w-[1180px] mx-auto px-4 sm:px-6 pt-4 (+1 more)\">",
+      "descriptor": "<footer class=\"reveal-section max-w-[1180px] mx-auto px-4 sm:px-6 pt-8 (+2 more)\">",
       "title": null,
       "start_boundary": "Ishaan Dalvi | \u2022 | PUNE, INDIA",
       "end_boundary": "Dalvi Consultancy | (Pune, India). | Entity Verified"

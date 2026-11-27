@@ -453,6 +453,9 @@
           btn.className = 'project-logo-pill';
           btn.setAttribute('aria-label', `Inspect ${proj.name}`);
 
+          const header = document.createElement('span');
+          header.className = 'project-pill-header';
+
           const iconCircle = document.createElement('span');
           iconCircle.className = 'w-10 h-10 rounded-full bg-white/[0.08] border border-cyan-300/28 flex items-center justify-center overflow-hidden p-1.5 shrink-0';
           iconCircle.appendChild(createRealLogoNode(proj, 'w-6 h-6'));
@@ -461,8 +464,20 @@
           labelSpan.className = 'text-[15px] sm:text-[15.5px] font-medium tracking-[-0.01em] text-[#F5F7FA]';
           labelSpan.textContent = proj.name;
 
-          btn.appendChild(iconCircle);
-          btn.appendChild(labelSpan);
+          header.appendChild(iconCircle);
+          header.appendChild(labelSpan);
+
+          const descWrap = document.createElement('span');
+          descWrap.className = 'project-pill-desc-wrap';
+
+          const descText = document.createElement('span');
+          descText.className = 'project-pill-desc';
+          descText.textContent = proj.description;
+
+          descWrap.appendChild(descText);
+
+          btn.appendChild(header);
+          btn.appendChild(descWrap);
           btn.addEventListener('click', () => openProjectModal(proj));
           track.appendChild(btn);
         });
@@ -470,6 +485,32 @@
 
       populateInfiniteTrack('marquee-built', BUILT_PROJECTS);
       populateInfiniteTrack('marquee-collab', COLLAB_PROJECTS);
+
+      if (!CSS.supports('(animation-timeline: view()) and (animation-range: entry)') &&
+          window.matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+        const shells = Array.from(document.querySelectorAll('.marquee-shell'));
+        if (shells.length) {
+          shells.forEach((shell) => {
+            shell.classList.add('is-scroll-fallback');
+            shell.style.setProperty('--pill-expand', '0');
+          });
+
+          const updatePillExpansion = () => {
+            const vh = window.innerHeight || 1;
+            shells.forEach((shell) => {
+              const rect = shell.getBoundingClientRect();
+              const coverRange = vh + rect.height;
+              const coverProgress = coverRange > 0 ? (vh - rect.top) / coverRange : 1;
+              const t = Math.min(1, Math.max(0, (coverProgress - 0.12) / 0.32));
+              shell.style.setProperty('--pill-expand', t.toFixed(3));
+            });
+          };
+
+          updatePillExpansion();
+          window.addEventListener('scroll', updatePillExpansion, { passive: true });
+          window.addEventListener('resize', updatePillExpansion, { passive: true });
+        }
+      }
     })();
 
     /**
@@ -565,7 +606,74 @@
       const mount = document.getElementById('forest-3d-canvas-wrap');
       const stickyStage = document.getElementById('forest-sticky-stage');
       const viewportFrame = document.getElementById('forest-viewport-frame');
+      const dirtVeil = document.getElementById('forest-dirt-veil');
+      const dirtCanvas = document.getElementById('forest-dirt-canvas');
+      const blackoutVeil = document.getElementById('forest-blackout-veil');
       const garageStageLayer = document.getElementById('garage-stage-layer');
+      const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      // Generate rich organic dark soil/loam texture once for the Garden -> Dirt -> Black transition
+      if (dirtCanvas) {
+        const dCtx = dirtCanvas.getContext('2d');
+        const dw = 512;
+        const dh = 512;
+        dirtCanvas.width = dw;
+        dirtCanvas.height = dh;
+
+        // Deep rich topsoil-to-subsoil vertical gradient
+        const baseGrad = dCtx.createLinearGradient(0, 0, 0, dh);
+        baseGrad.addColorStop(0.00, '#3a2314');
+        baseGrad.addColorStop(0.32, '#2a180d');
+        baseGrad.addColorStop(0.72, '#1b0f08');
+        baseGrad.addColorStop(1.00, '#0d0704');
+        dCtx.fillStyle = baseGrad;
+        dCtx.fillRect(0, 0, dw, dh);
+
+        // Deterministic PRNG for organic soil clods, humus flecks, and fine mineral grains
+        let seed = 1337;
+        const rand = () => {
+          seed = (seed * 16807) % 2147483647;
+          return (seed - 1) / 2147483646;
+        };
+
+        // Soft organic soil strata bands
+        for (let s = 0; s < 26; s++) {
+          const sy = rand() * dh;
+          const sh = 14 + rand() * 38;
+          dCtx.fillStyle = rand() > 0.5 ? 'rgba(64, 39, 22, 0.16)' : 'rgba(14, 8, 4, 0.22)';
+          dCtx.beginPath();
+          dCtx.ellipse(rand() * dw, sy, 90 + rand() * 190, sh * 0.5, (rand() - 0.5) * 0.18, 0, Math.PI * 2);
+          dCtx.fill();
+        }
+
+        // Rich soil granules & loam particles
+        for (let i = 0; i < 4200; i++) {
+          const x = rand() * dw;
+          const y = rand() * dh;
+          const r = 0.7 + rand() * 2.4;
+          const tone = rand();
+          if (tone < 0.35) {
+            dCtx.fillStyle = 'rgba(16, 9, 5, 0.48)';
+          } else if (tone < 0.72) {
+            dCtx.fillStyle = 'rgba(72, 44, 24, 0.34)';
+          } else if (tone < 0.92) {
+            dCtx.fillStyle = 'rgba(96, 61, 35, 0.26)';
+          } else {
+            // Subtle warm mineral / organic rootlet speck
+            dCtx.fillStyle = 'rgba(138, 96, 58, 0.22)';
+          }
+          dCtx.beginPath();
+          dCtx.arc(x, y, r, 0, Math.PI * 2);
+          dCtx.fill();
+        }
+
+        // Subtle vignette so edges feel deep and enveloping
+        const vig = dCtx.createRadialGradient(dw * 0.5, dh * 0.5, dw * 0.18, dw * 0.5, dh * 0.5, dw * 0.74);
+        vig.addColorStop(0, 'rgba(0, 0, 0, 0)');
+        vig.addColorStop(1, 'rgba(5, 3, 2, 0.62)');
+        dCtx.fillStyle = vig;
+        dCtx.fillRect(0, 0, dw, dh);
+      }
       const loadingOverlay = document.getElementById('forest-loading-overlay');
       const cavern2DCanvas = document.getElementById('ant-cavern-2d-canvas');
       const transitionVeil = document.getElementById('forest-view-transition-veil');
@@ -1958,7 +2066,24 @@
         return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
       }
 
-      // Pause 3D Garden loop whenever off-screen or tab hidden to save mobile battery & GPU
+      // Pause 3D Garden & Garage loops whenever off-screen or tab hidden to save mobile battery & GPU
+      const garageIframe = garageStageLayer ? garageStageLayer.querySelector('iframe') : null;
+      let lastGarageVisible = null;
+      function setGarageIframeActive(active) {
+        if (lastGarageVisible === active) return;
+        lastGarageVisible = active;
+        if (garageIframe && garageIframe.contentWindow) {
+          garageIframe.contentWindow.postMessage({ type: 'garage-visibility', visible: active }, '*');
+        }
+      }
+      if (garageIframe) {
+        garageIframe.addEventListener('load', () => {
+          if (garageIframe.contentWindow) {
+            garageIframe.contentWindow.postMessage({ type: 'garage-visibility', visible: Boolean(lastGarageVisible) }, '*');
+          }
+        });
+      }
+
       let isForestInView = true;
       let forestRafId = null;
       let lastFrameTime = performance.now();
@@ -1968,6 +2093,7 @@
         isForestInView = entries[0].isIntersecting;
         if (!isForestInView) {
           window.__fullscreen3DCovering = false;
+          setGarageIframeActive(false);
         } else if (!document.hidden && forestRafId === null) {
           lastFrameTime = performance.now();
           forestRafId = requestAnimationFrame(animateForest);
@@ -2035,46 +2161,16 @@
         dustMotes.position.y = Math.sin(time * 0.55) * 0.16;
         dustMotes.rotation.y = time * 0.025;
 
-        // 3. 4-Phase Unified Scroll Track (Garden -> Smooth 3D Backwards Dolly From Corner Window -> Interactive Garage):
-        //    Phase 1 (0.00..0.28): Zoom into 3D garden from centered VisionOS card
-        //    Phase 2 (0.28..0.52): Full-screen 1st-person clearing hold with hotspots
-        //    Phase 3 (0.52..0.82): 3D Garage camera moves backwards away from the real corner window (garden stays live inside it!)
-        //    Phase 4 (0.82..1.00): Full interactive 3D Garage hold
+        // 3. 2-Phase Scroll Track (Zoom into 3D garden -> Full-screen 1st-person clearing hold, then natural scroll into The Garage):
         const rawProgress = getScrollProgress();
         smoothedProgress = THREE.MathUtils.damp(smoothedProgress, rawProgress, 7.5, dt);
         if (Math.abs(smoothedProgress - rawProgress) < 0.0004) smoothedProgress = rawProgress;
 
-        const exitLinear = clampVal((rawProgress - 0.52) / 0.30, 0, 1);
-        const isGarageActive = smoothedProgress >= 0.44 || exitLinear > 0;
-
-        if (typeof window.setGaragePullbackProgress === 'function') {
-          window.setGaragePullbackProgress(exitLinear);
-        }
-        if (typeof window.setGarageRenderActive === 'function') {
-          window.setGarageRenderActive(isGarageActive);
-        }
-
-        const garagePullCurrent = (typeof window.getGaragePullbackCurrent === 'function')
-          ? window.getGaragePullbackCurrent()
-          : exitLinear;
-        const inGarageHold = garagePullCurrent >= 0.992;
-
-        let zoomLinear = 1;
-        if (smoothedProgress < 0.28) {
-          zoomLinear = clampVal(smoothedProgress / 0.28, 0, 1);
-        } else if (garagePullCurrent > 0) {
-          // Gently settle garden framing behind the window so trees & sunset stay lush through the glass
-          zoomLinear = 1 - garagePullCurrent * 0.22;
-        }
+        const zoomLinear = clampVal(smoothedProgress / 0.45, 0, 1);
         const zoomT = easeInOutCubic(zoomLinear);
 
         if (stickyStage) {
-          stickyStage.style.backgroundColor = isGarageActive ? '#000000' : 'transparent';
-        }
-        if (garageStageLayer) {
-          const layerAlpha = clampVal(garagePullCurrent / 0.06, 0, 1);
-          garageStageLayer.style.opacity = layerAlpha.toFixed(3);
-          garageStageLayer.classList.toggle('is-interactive', garagePullCurrent > 0.52);
+          stickyStage.style.backgroundColor = 'transparent';
         }
 
         if (viewportFrame) {
@@ -2085,15 +2181,14 @@
           const startH = Math.min(820, screenH - pad);
           const startRadius = screenW >= 640 ? 28 : 24;
 
-          if (smoothedProgress >= 0.28) {
-            // Full-bleed behind the transparent 3D garage window — zero layout reflow, window never disappears!
+          if (smoothedProgress >= 0.45) {
             viewportFrame.style.width = `${screenW}px`;
             viewportFrame.style.height = `${screenH}px`;
             viewportFrame.style.transform = '';
             viewportFrame.style.borderRadius = '0px';
             viewportFrame.style.borderColor = 'transparent';
             viewportFrame.style.opacity = '1';
-            viewportFrame.style.pointerEvents = garagePullCurrent > 0.15 ? 'none' : 'auto';
+            viewportFrame.style.pointerEvents = 'auto';
           } else {
             const curW = startW + (screenW - startW) * zoomT;
             const curH = startH + (screenH - startH) * zoomT;
@@ -2107,26 +2202,26 @@
             viewportFrame.style.opacity = '1';
             viewportFrame.style.pointerEvents = 'auto';
           }
-          window.__fullscreen3DCovering = zoomT > 0.96 || isGarageActive;
+          window.__fullscreen3DCovering = zoomT > 0.96;
         }
 
         if (heroTitleOverlay) {
-          const titleFade = 1 - clampVal(smoothedProgress / 0.14, 0, 1);
+          const titleFade = 1 - clampVal(smoothedProgress / 0.22, 0, 1);
           heroTitleOverlay.style.opacity = titleFade.toFixed(3);
-          heroTitleOverlay.style.transform = `translateY(${(-Math.min(smoothedProgress, 0.20) * 140).toFixed(1)}px) scale(${(1 - Math.min(smoothedProgress, 0.20) * 0.24).toFixed(3)})`;
+          heroTitleOverlay.style.transform = `translateY(${(-Math.min(smoothedProgress, 0.30) * 140).toFixed(1)}px) scale(${(1 - Math.min(smoothedProgress, 0.30) * 0.24).toFixed(3)})`;
         }
 
         if (zoomBar) {
           zoomBar.style.width = `${Math.round(zoomT * 100)}%`;
         }
         if (scrollHint) {
-          scrollHint.style.opacity = (smoothedProgress >= 0.26 || activeHotspotKey !== null) ? '0' : '1';
+          scrollHint.style.opacity = (smoothedProgress >= 0.40 || activeHotspotKey !== null) ? '0' : '1';
         }
         if (garageCue) {
-          garageCue.style.opacity = (smoothedProgress >= 0.34 && rawProgress <= 0.54 && activeHotspotKey === null) ? '1' : '0';
+          garageCue.style.opacity = (smoothedProgress >= 0.50 && rawProgress <= 0.96 && activeHotspotKey === null) ? '1' : '0';
         }
 
-        if ((rawProgress < 0.26 || rawProgress > 0.53) && activeHotspotKey !== null) {
+        if ((rawProgress < 0.40 || rawProgress > 0.99) && activeHotspotKey !== null) {
           resetHotspotFocus();
         }
 
@@ -2168,7 +2263,7 @@
         camera.lookAt(currentLookAt);
 
         // 6. Project 4 Frosted-Glass Dialogue Pointers during the Full-Screen Hold
-        const showPointers = (rawProgress >= 0.28 && rawProgress <= 0.54) && (activeHotspotKey === null);
+        const showPointers = (rawProgress >= 0.42 && rawProgress <= 0.98) && (activeHotspotKey === null);
         const viewW = window.innerWidth;
         const viewH = window.innerHeight;
 
@@ -2203,7 +2298,7 @@
         });
 
         // Skip rendering the 3D garden once fully inside The Garage hold to save GPU
-        if (!is2DCavernActive && !inGarageHold) {
+        if (!is2DCavernActive) {
           renderer.render(scene, camera);
         }
       }
@@ -2211,33 +2306,11 @@
       forestRafId = requestAnimationFrame(animateForest);
     }
 
-    /**
-     * 7. LAZY-LOADED 3D GARAGE (Unified Behind the 3D Garden Corner Window)
-     */
-    (function lazyBootGarage3D() {
-      const trackSection = document.getElementById('food-forest-section');
-      const garageLayer = document.getElementById('garage-stage-layer');
-      const canvasWrap = document.getElementById('garage-3d-canvas-wrap');
-      const loadingEl = document.getElementById('garage-loading-overlay');
-      if (!trackSection || !garageLayer || !canvasWrap) return;
-
-      let booted = false;
-      const bootObserver = new IntersectionObserver((entries) => {
-        if (booted || !entries[0].isIntersecting) return;
-        booted = true;
-        bootObserver.disconnect();
-        window.ensureThreeJS()
-          .then(() => window.loadScriptOnce('garage-bikes.js?v=7'))
-          .then(() => {
-            if (typeof window.initGarageBikes3D === 'function') {
-              window.initGarageBikes3D(garageLayer, canvasWrap, loadingEl);
-              if (typeof window.setGarageRenderActive === 'function') {
-                window.setGarageRenderActive(false);
-              }
-            }
-          })
-          .catch((err) => console.error('Failed to lazy-load 3D garage:', err));
-      }, { rootMargin: '600px 0px' });
-      bootObserver.observe(trackSection);
-    })();
+    // Garage section is now embedded via iframe (garage.html) inside #garage-stage-layer.
+    // Forward wheel scroll events from the embedded garage iframe so the user can scroll past it.
+    window.addEventListener('message', (e) => {
+      if (e.data && e.data.type === 'garage-scroll' && typeof e.data.deltaY === 'number') {
+        window.scrollBy({ top: e.data.deltaY, left: 0, behavior: 'instant' });
+      }
+    });
   </script>
