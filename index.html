@@ -3406,6 +3406,12 @@
     }
 
     // Garage section is now embedded via iframe (garage.html) inside #garage-stage-layer.
+    // Forward wheel scroll events from the embedded garage iframe so the user can scroll past it.
+    window.addEventListener('message', (e) => {
+      if (e.data && e.data.type === 'garage-scroll' && typeof e.data.deltaY === 'number') {
+        window.scrollBy(0, e.data.deltaY);
+      }
+    });
   </script>
 </body>
 </html>

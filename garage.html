@@ -15,6 +15,9 @@
 
     <!-- Three.js r128 -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- Detailed Voxel Bike Models (Hero Impulse & Kawasaki KLX 230R) -->
+    <script src="garage-impulse.js"></script>
+    <script src="garage-klx230.js"></script>
 
     <style>
         html, body {
@@ -1566,9 +1569,14 @@
                 o.isDragging = false;
             });
 
-            // Scroll wheel zoom
-            domEl.addEventListener('wheel', (e) => {
+            // Scroll wheel zoom (when embedded in parent iframe, forward normal wheel to parent page so user can scroll away; Ctrl/Cmd+wheel still zooms)
+            const isEmbedded = window.self !== window.top;
+            window.addEventListener('wheel', (e) => {
                 e.preventDefault();
+                if (isEmbedded && !e.ctrlKey && !e.metaKey) {
+                    window.parent.postMessage({ type: 'garage-scroll', deltaY: e.deltaY }, '*');
+                    return;
+                }
                 o.desiredRadius = THREE.MathUtils.clamp(o.desiredRadius + e.deltaY * 0.009, 6.2, 24.0);
             }, { passive: false });
 
@@ -1750,39 +1758,35 @@
                 state.leftBikeMount = leftTT.bikeMount;
                 state.rightBikeMount = rightTT.bikeMount;
 
-                // Mount toggleable procedural voxel placeholder bikes:
-                // Left: Hero Impulse (Red / White / Black dual-sport)
-                const heroImpulse = buildVoxelDirtBike({
-                    primaryColor: 0xdc2626,
-                    accentColor: 0xf8fafc,
-                    frameColor: 0x1e242c,
-                    seatColor: 0x111317,
-                    panelColor: 0xf8fafc,
-                    rimColor: 0x94a3b8,
-                    forkGuardColor: 0x111317,
-                    cowlColor: 0xdc2626,
-                    gripColor: 0x1e293b,
-                    shockColor: 0xef4444,
-                    hasHeadlight: true
-                });
+                // Mount detailed procedural voxel bikes from impulse.html & klx230.html:
+                // Left: Hero Impulse (from impulse.html)
+                const heroImpulse = typeof window.buildHeroImpulseModel === 'function'
+                    ? window.buildHeroImpulseModel(renderer)
+                    : buildVoxelDirtBike({
+                        primaryColor: 0xdc2626, accentColor: 0xf8fafc, frameColor: 0x1e242c,
+                        seatColor: 0x111317, panelColor: 0xf8fafc, rimColor: 0x94a3b8,
+                        forkGuardColor: 0x111317, cowlColor: 0xdc2626, gripColor: 0x1e293b,
+                        shockColor: 0xef4444, hasHeadlight: true
+                    });
+                if (typeof window.buildHeroImpulseModel === 'function') {
+                    heroImpulse.scale.setScalar(1.52);
+                }
                 heroImpulse.rotation.y = 0.52;
                 state.leftBikeMount.add(heroImpulse);
                 state.placeholderBikes.left = heroImpulse;
 
-                // Right: Kawasaki KLX 230R (Neon-Lime / Black trail dirt bike)
-                const klx230r = buildVoxelDirtBike({
-                    primaryColor: 0x84cc16,
-                    accentColor: 0x0f172a,
-                    frameColor: 0x181c22,
-                    seatColor: 0x111317,
-                    panelColor: 0xf8fafc,
-                    rimColor: 0x334155,
-                    forkGuardColor: 0x84cc16,
-                    cowlColor: 0xf8fafc,
-                    gripColor: 0x84cc16,
-                    shockColor: 0xa3e635,
-                    hasHeadlight: false
-                });
+                // Right: Kawasaki KLX 230R (from klx230.html)
+                const klx230r = typeof window.buildKlx230Model === 'function'
+                    ? window.buildKlx230Model(renderer)
+                    : buildVoxelDirtBike({
+                        primaryColor: 0x84cc16, accentColor: 0x0f172a, frameColor: 0x181c22,
+                        seatColor: 0x111317, panelColor: 0xf8fafc, rimColor: 0x334155,
+                        forkGuardColor: 0x84cc16, cowlColor: 0xf8fafc, gripColor: 0x84cc16,
+                        shockColor: 0xa3e635, hasHeadlight: false
+                    });
+                if (typeof window.buildKlx230Model === 'function') {
+                    klx230r.scale.setScalar(1.52);
+                }
                 klx230r.rotation.y = Math.PI - 0.52;
                 state.rightBikeMount.add(klx230r);
                 state.placeholderBikes.right = klx230r;
