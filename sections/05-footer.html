@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <base href="../" data-section-preview="true">
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
   <title>Ishaan Dalvi — Software Developer • Pune, India</title>
@@ -870,16 +871,24 @@
     .section-context-placeholder {
       position: relative;
       z-index: 10;
+      min-height: 75vh;
+      display: flex;
+      align-items: center;
       background: #000000;
       color: #9ba4b5;
       border-top: 1px dashed rgba(6, 182, 212, 0.28);
       border-bottom: 1px dashed rgba(6, 182, 212, 0.28);
-      padding: 28px 24px;
+      padding: 40px 24px;
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
       font-size: 12px;
       line-height: 1.6;
     }
+    .section-context-placeholder.is-edge {
+      min-height: 0;
+      padding: 18px 24px;
+    }
     .section-context-inner {
+      width: 100%;
       max-width: 1120px;
       margin: 0 auto;
       display: flex;
@@ -908,11 +917,6 @@
       margin-top: 2px;
       white-space: pre-wrap;
       word-break: break-word;
-    }
-    /* Ensure scroll-reveal sections are visible in standalone preview */
-    .reveal-section {
-      opacity: 1 !important;
-      transform: none !important;
     }
   </style>
 </head>
@@ -962,7 +966,7 @@
   </footer>
 <!-- SECTION_SPLIT:END id="05-footer" -->
 
-  <div class="section-context-placeholder" data-section-context="next" aria-hidden="true">
+  <div class="section-context-placeholder is-edge" data-section-context="next" aria-hidden="true">
     <div class="section-context-inner">
       <span class="section-context-badge">NEXT SECTION</span>
       <div class="section-context-meta">END OF DOCUMENT (No following section)</div>

@@ -46,16 +46,24 @@ PREVIEW_STYLE = """  <style data-section-preview="true">
     .section-context-placeholder {
       position: relative;
       z-index: 10;
+      min-height: 75vh;
+      display: flex;
+      align-items: center;
       background: #000000;
       color: #9ba4b5;
       border-top: 1px dashed rgba(6, 182, 212, 0.28);
       border-bottom: 1px dashed rgba(6, 182, 212, 0.28);
-      padding: 28px 24px;
+      padding: 40px 24px;
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
       font-size: 12px;
       line-height: 1.6;
     }
+    .section-context-placeholder.is-edge {
+      min-height: 0;
+      padding: 18px 24px;
+    }
     .section-context-inner {
+      width: 100%;
       max-width: 1120px;
       margin: 0 auto;
       display: flex;
@@ -84,11 +92,6 @@ PREVIEW_STYLE = """  <style data-section-preview="true">
       margin-top: 2px;
       white-space: pre-wrap;
       word-break: break-word;
-    }
-    /* Ensure scroll-reveal sections are visible in standalone preview */
-    .reveal-section {
-      opacity: 1 !important;
-      transform: none !important;
     }
   </style>
 """
@@ -357,7 +360,7 @@ def build_context_html(
     if neighbor is None:
         edge_msg = "START OF DOCUMENT (No preceding section)" if direction == "prev" else "END OF DOCUMENT (No following section)"
         return (
-            f'  <div class="section-context-placeholder" data-section-context="{direction}" aria-hidden="true">\n'
+            f'  <div class="section-context-placeholder is-edge" data-section-context="{direction}" aria-hidden="true">\n'
             f'    <div class="section-context-inner">\n'
             f'      <span class="section-context-badge">{label}</span>\n'
             f'      <div class="section-context-meta">{html.escape(edge_msg)}</div>\n'
@@ -390,10 +393,16 @@ def build_boundary_summary(raw_html: str) -> Tuple[Optional[str], str, str]:
 
 
 def inject_preview_style(head_html: str) -> str:
-    close_idx = head_html.lower().rfind("</head>")
+    result = head_html
+    # Add <base href="../"> so relative assets (e.g. garage-bikes.js, images) resolve from sections/
+    open_match = re.search(r"<head\b[^>]*>", result, flags=re.I)
+    if open_match:
+        idx = open_match.end()
+        result = result[:idx] + '\n  <base href="../" data-section-preview="true">' + result[idx:]
+    close_idx = result.lower().rfind("</head>")
     if close_idx != -1:
-        return head_html[:close_idx] + PREVIEW_STYLE + head_html[close_idx:]
-    return head_html + PREVIEW_STYLE
+        return result[:close_idx] + PREVIEW_STYLE + result[close_idx:]
+    return result + PREVIEW_STYLE
 
 
 def sha256_text(text: str) -> str:
