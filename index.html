@@ -1048,55 +1048,12 @@
     <div id="forest-sticky-stage" class="forest-sticky-stage">
       <!-- Live 3D Voxel Garage Layer (Revealed Directly Behind the Garden as It Pulls Back Into the Garage Corner Window) -->
       <div id="garage-stage-layer" aria-label="The Garage — 3D Motorcycles">
-        <div id="garage-3d-canvas-wrap"></div>
-
-        <!-- Clickable Full Uncropped DirtShack.in Wide Logo Back-Wall Wallpaper -->
-        <a id="garage-dirtshack-sign" href="https://dirtshack.in" target="_blank" rel="noopener noreferrer" class="garage-dirtshack-wallpaper" aria-label="Visit DirtShack.in — India's Home for Dirt Biking">
-          <img src="dirtshack-logo-wide.png" alt="DirtShack.in Logo" loading="lazy" />
-          <span class="ds-hover-tag">dirtshack.in ↗</span>
-        </a>
-
-        <!-- Lazy-Load Shimmer -->
-        <div id="garage-loading-overlay" class="absolute inset-0 z-15 flex items-center justify-center bg-black transition-opacity duration-500 pointer-events-none">
-          <div class="vision-glass-compact px-4 py-2 rounded-full flex items-center gap-2.5">
-            <span class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
-            <span class="font-mono-telemetry text-[11px] tracking-[0.08em] text-[#9BA4B5]">ROLLING OUT GARAGE 3D MODELS</span>
-          </div>
-        </div>
-
-        <!-- Top Garage Header Overlay -->
-        <div class="garage-hud-fade absolute top-5 sm:top-7 left-0 right-0 z-20 px-5 sm:px-8 flex flex-col sm:flex-row sm:items-center justify-between gap-2 pointer-events-none">
-          <div class="flex items-center gap-3">
-            <span class="w-2 h-2 rounded-full bg-cyan-400 shadow-[0_0_12px_#06b6d4]"></span>
-            <h2 class="text-[20px] sm:text-[24px] font-medium tracking-[-0.025em] text-[#F5F7FA]">The Garage</h2>
-          </div>
-          <span class="font-mono-telemetry text-[10.5px] sm:text-[11px] tracking-[0.08em] text-[#9BA4B5]">
-            DRAG TO SPIN IN SYNC • 2 VOXEL BUILDS
-          </span>
-        </div>
-
-        <!-- Interactive Frosted Labels for Both Spinning Bikes -->
-        <div class="garage-hud-fade absolute inset-x-0 bottom-0 z-20 p-5 sm:p-8 flex flex-col sm:flex-row items-stretch sm:items-end justify-between gap-3 pointer-events-none">
-          <div class="vision-glass-compact rounded-2xl px-4 py-3 pointer-events-auto flex items-center justify-between sm:justify-start gap-4">
-            <div>
-              <span class="font-mono-telemetry text-[10px] tracking-[0.08em] uppercase text-cyan-300/80 block">150CC DUAL-SPORT</span>
-              <h3 class="text-[15px] sm:text-[16px] font-medium text-[#F5F7FA]">Hero Impulse</h3>
-            </div>
-            <a href="/impulse.html" class="font-mono-telemetry text-[11px] px-3 py-1.5 rounded-full bg-cyan-400/15 hover:bg-cyan-400/28 border border-cyan-300/30 text-cyan-100 transition whitespace-nowrap">
-              Fullscreen ↗
-            </a>
-          </div>
-
-          <div class="vision-glass-compact rounded-2xl px-4 py-3 pointer-events-auto flex items-center justify-between sm:justify-start gap-4">
-            <div>
-              <span class="font-mono-telemetry text-[10px] tracking-[0.08em] uppercase text-cyan-300/80 block">230CC OFF-ROAD</span>
-              <h3 class="text-[15px] sm:text-[16px] font-medium text-[#F5F7FA]">Kawasaki KLX 230R</h3>
-            </div>
-            <a href="/klx230.html" class="font-mono-telemetry text-[11px] px-3 py-1.5 rounded-full bg-cyan-400/15 hover:bg-cyan-400/28 border border-cyan-300/30 text-cyan-100 transition whitespace-nowrap">
-              Fullscreen ↗
-            </a>
-          </div>
-        </div>
+        <iframe
+          src="garage.html"
+          title="DirtShack — 3D Voxel Motorcycle Garage"
+          class="w-full h-full border-0 block bg-black"
+          loading="lazy"
+        ></iframe>
       </div>
 
       <div id="forest-viewport-frame" class="forest-viewport-frame vision-glass">
@@ -3429,35 +3386,7 @@
       forestRafId = requestAnimationFrame(animateForest);
     }
 
-    /**
-     * 7. LAZY-LOADED 3D GARAGE (Unified Behind the 3D Garden Corner Window)
-     */
-    (function lazyBootGarage3D() {
-      const trackSection = document.getElementById('food-forest-section');
-      const garageLayer = document.getElementById('garage-stage-layer');
-      const canvasWrap = document.getElementById('garage-3d-canvas-wrap');
-      const loadingEl = document.getElementById('garage-loading-overlay');
-      if (!trackSection || !garageLayer || !canvasWrap) return;
-
-      let booted = false;
-      const bootObserver = new IntersectionObserver((entries) => {
-        if (booted || !entries[0].isIntersecting) return;
-        booted = true;
-        bootObserver.disconnect();
-        window.ensureThreeJS()
-          .then(() => window.loadScriptOnce('garage-bikes.js?v=7'))
-          .then(() => {
-            if (typeof window.initGarageBikes3D === 'function') {
-              window.initGarageBikes3D(garageLayer, canvasWrap, loadingEl);
-              if (typeof window.setGarageRenderActive === 'function') {
-                window.setGarageRenderActive(false);
-              }
-            }
-          })
-          .catch((err) => console.error('Failed to lazy-load 3D garage:', err));
-      }, { rootMargin: '600px 0px' });
-      bootObserver.observe(trackSection);
-    })();
+    // Garage section is now embedded via iframe (garage.html) inside #garage-stage-layer.
   </script>
 </body>
 </html>
