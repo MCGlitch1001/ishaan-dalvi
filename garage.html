@@ -120,44 +120,6 @@
         <!-- Status Toast (Non-blocking notification instead of alert) -->
         <div id="toast" class="pointer-events-none opacity-0 translate-y-2 transition-all duration-300 absolute top-16 left-1/2 -translate-x-1/2 z-30 glass-panel rounded-xl px-4 py-2 text-xs text-cyan-200 border-cyan-400/30">
         </div>
-
-        <!-- Bottom Studio Control Bar (Hideable for clean website embedding) -->
-        <div id="studio-controls" class="absolute bottom-3 left-1/2 -translate-x-1/2 sm:bottom-5 z-20 w-[94vw] max-w-3xl transition-all duration-300">
-            <div class="glass-panel rounded-2xl p-2 sm:p-2.5 flex flex-wrap items-center justify-between gap-2">
-                <!-- Camera Framing Presets -->
-                <div class="flex flex-wrap items-center gap-1.5">
-                    <button data-cam="hero" class="cam-btn btn-active-cyan px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-medium border border-white/10 transition-all cursor-pointer">
-                        Hero Wide
-                    </button>
-                    <button data-cam="bikes" class="cam-btn px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-medium text-slate-300 border border-white/10 hover:border-white/25 transition-all cursor-pointer">
-                        Turntables
-                    </button>
-                    <button data-cam="window" class="cam-btn px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-medium text-slate-300 border border-white/10 hover:border-white/25 transition-all cursor-pointer">
-                        Food Forest
-                    </button>
-                    <button data-cam="tools" class="cam-btn px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-medium text-slate-300 border border-white/10 hover:border-white/25 transition-all cursor-pointer">
-                        Workshop Bench
-                    </button>
-                </div>
-
-                <!-- Divider -->
-                <div class="hidden md:block h-5 w-px bg-white/10"></div>
-
-                <!-- Scene Toggles -->
-                <div class="flex flex-wrap items-center gap-1.5">
-                    <button id="toggle-bikes-btn" class="btn-active-lime px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-medium border border-white/10 transition-all cursor-pointer"
-                        title="Toggle placeholder voxel Hero Impulse & Kawasaki KLX 230R to inspect empty bike slots">
-                        Bikes: Preview
-                    </button>
-                    <button id="toggle-spin-btn" class="btn-active-cyan px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-medium border border-white/10 transition-all cursor-pointer">
-                        Spin: On
-                    </button>
-                    <button id="toggle-mood-btn" class="px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-medium text-slate-300 border border-white/10 hover:border-white/25 transition-all cursor-pointer">
-                        Light: Shop
-                    </button>
-                </div>
-            </div>
-        </div>
     </div>
 
     <script>
@@ -197,7 +159,7 @@
             placeholderBikes: { left: null, right: null },
             spinEnabled: true,
             showPlaceholderBikes: true,
-            lightingMode: 'shop', // 'shop' | 'cyber' | 'night'
+            lightingMode: 'night', // 'shop' | 'cyber' | 'night'
             hudVisible: true,
             lights: {},
             baseLights: {},
@@ -1385,12 +1347,12 @@
         // 8. LIGHTING RIG & ATMOSPHERIC DUST MOTES
         // =========================================================================
         function buildLighting(scene) {
-            // Subtle cool ambient base so shadows remain crisp and dramatic
-            const ambient = new THREE.AmbientLight(0xbcd4e6, 0.38);
+            // Subtle cool ambient base so shadows remain crisp and dramatic (Afterhours default)
+            const ambient = new THREE.AmbientLight(0xbcd4e6, 0.16);
             scene.add(ambient);
 
             // Overhead Cool-White Shop Light (Main Shadow-Casting Key Light)
-            const keyLight = new THREE.DirectionalLight(0xf0f9ff, 1.15);
+            const keyLight = new THREE.DirectionalLight(0xf0f9ff, 0.42);
             keyLight.position.set(1.5, 10.5, 5.5);
             keyLight.castShadow = true;
             keyLight.shadow.mapSize.width = 2048;
@@ -1405,13 +1367,13 @@
             scene.add(keyLight);
 
             // Overhead Cool-Daylight Spotlights aimed directly at the 2 Turntables
-            const spotL = new THREE.SpotLight(0xffffff, 2.2, 16, Math.PI / 4.2, 0.55, 1.3);
+            const spotL = new THREE.SpotLight(0xffffff, 2.5, 16, Math.PI / 4.2, 0.55, 1.3);
             spotL.position.set(-3.2, 6.5, 1.9);
             spotL.target.position.set(-3.2, 0.6, 1.45);
             scene.add(spotL);
             scene.add(spotL.target);
 
-            const spotR = new THREE.SpotLight(0xffffff, 2.2, 16, Math.PI / 4.2, 0.55, 1.3);
+            const spotR = new THREE.SpotLight(0xffffff, 2.5, 16, Math.PI / 4.2, 0.55, 1.3);
             spotR.position.set(3.2, 6.5, 1.9);
             spotR.target.position.set(3.2, 0.6, 1.45);
             scene.add(spotR);
@@ -1423,11 +1385,11 @@
             scene.add(benchLight);
 
             // Glacier Cyan (#00e5ff) Rim & Showcase Accent Lights
-            const cyanRimL = new THREE.PointLight(0x00e5ff, 1.55, 10.5, 1.7);
+            const cyanRimL = new THREE.PointLight(0x00e5ff, 2.2, 10.5, 1.7);
             cyanRimL.position.set(-5.2, 1.6, -1.2);
             scene.add(cyanRimL);
 
-            const cyanRimR = new THREE.PointLight(0x00e5ff, 1.55, 10.5, 1.7);
+            const cyanRimR = new THREE.PointLight(0x00e5ff, 2.2, 10.5, 1.7);
             cyanRimR.position.set(5.2, 1.6, -1.2);
             scene.add(cyanRimR);
 
@@ -1436,12 +1398,12 @@
             scene.add(cyanFloorGlow);
 
             // Neon-Lime (#a3e635) Accent Glow radiating gently from the DirtShack Wall Sign
-            const limeSignGlow = new THREE.PointLight(0xa3e635, 1.25, 8.5, 1.7);
+            const limeSignGlow = new THREE.PointLight(0xa3e635, 2.4, 8.5, 1.7);
             limeSignGlow.position.set(0.0, 4.65, -3.7);
             scene.add(limeSignGlow);
 
             // Warm Sunlit Food Forest Spill Light pouring through the 4-pane window
-            const windowSun = new THREE.SpotLight(0xd9f99d, 2.3, 14, Math.PI / 3.4, 0.65, 1.4);
+            const windowSun = new THREE.SpotLight(0xd9f99d, 0.9, 14, Math.PI / 3.4, 0.65, 1.4);
             windowSun.position.set(-6.8, 4.5, -5.8);
             windowSun.target.position.set(-5.0, 0.4, -1.6);
             scene.add(windowSun);
@@ -1452,16 +1414,16 @@
                 cyanRimL, cyanRimR, cyanFloorGlow, limeSignGlow, windowSun
             };
             state.baseLights = {
-                ambient: 0.38,
-                keyLight: 1.15,
-                spotL: 2.2,
-                spotR: 2.2,
+                ambient: 0.16,
+                keyLight: 0.42,
+                spotL: 2.5,
+                spotR: 2.5,
                 benchLight: 1.15,
-                cyanRimL: 1.55,
-                cyanRimR: 1.55,
+                cyanRimL: 2.2,
+                cyanRimR: 2.2,
                 cyanFloorGlow: 0.95,
-                limeSignGlow: 1.25,
-                windowSun: 2.3
+                limeSignGlow: 2.4,
+                windowSun: 0.9
             };
 
             // Subtle floating workshop dust motes catching light
@@ -1536,7 +1498,7 @@
                 state.baseLights.cyanRimR = 1.55;
                 state.baseLights.limeSignGlow = 1.25;
                 state.baseLights.windowSun = 2.3;
-                btn.textContent = 'Light: Shop';
+                if (btn) btn.textContent = 'Light: Shop';
                 showToast('Cool Daylight Shop Lighting + Cyan Rim');
             } else if (next === 'cyber') {
                 state.baseLights.ambient = 0.24;
@@ -1547,7 +1509,7 @@
                 state.baseLights.cyanRimR = 2.8;
                 state.baseLights.limeSignGlow = 2.1;
                 state.baseLights.windowSun = 1.6;
-                btn.textContent = 'Light: Cyan';
+                if (btn) btn.textContent = 'Light: Cyan';
                 showToast('Glacier Cyan & Neon-Lime Accent Mode');
             } else {
                 state.baseLights.ambient = 0.16;
@@ -1558,7 +1520,7 @@
                 state.baseLights.cyanRimR = 2.2;
                 state.baseLights.limeSignGlow = 2.4;
                 state.baseLights.windowSun = 0.9;
-                btn.textContent = 'Light: Afterhours';
+                if (btn) btn.textContent = 'Light: Afterhours';
                 showToast('Afterhours Showroom Spotlight Mode');
             }
             applyGarageLightsLevel(state.currentLightsLevel);
@@ -1700,53 +1662,65 @@
                 btn.addEventListener('click', () => applyCameraPreset(btn.dataset.cam));
             });
 
-            document.getElementById('toggle-bikes-btn').addEventListener('click', (e) => {
-                state.showPlaceholderBikes = !state.showPlaceholderBikes;
-                if (state.placeholderBikes.left) state.placeholderBikes.left.visible = state.showPlaceholderBikes;
-                if (state.placeholderBikes.right) state.placeholderBikes.right.visible = state.showPlaceholderBikes;
+            const toggleBikesBtn = document.getElementById('toggle-bikes-btn');
+            if (toggleBikesBtn) {
+                toggleBikesBtn.addEventListener('click', (e) => {
+                    state.showPlaceholderBikes = !state.showPlaceholderBikes;
+                    if (state.placeholderBikes.left) state.placeholderBikes.left.visible = state.showPlaceholderBikes;
+                    if (state.placeholderBikes.right) state.placeholderBikes.right.visible = state.showPlaceholderBikes;
 
-                if (state.showPlaceholderBikes) {
-                    e.target.textContent = 'Bikes: Preview';
-                    e.target.classList.add('btn-active-lime');
-                    e.target.classList.remove('text-slate-300');
-                    showToast('Showing Hero Impulse & Kawasaki KLX 230R placeholders');
-                } else {
-                    e.target.textContent = 'Bikes: Empty Slots';
-                    e.target.classList.remove('btn-active-lime');
-                    e.target.classList.add('text-slate-300');
-                    showToast('Turntables cleared — ready for your custom 3D models');
-                }
-            });
+                    if (state.showPlaceholderBikes) {
+                        e.target.textContent = 'Bikes: Preview';
+                        e.target.classList.add('btn-active-lime');
+                        e.target.classList.remove('text-slate-300');
+                        showToast('Showing Hero Impulse & Kawasaki KLX 230R placeholders');
+                    } else {
+                        e.target.textContent = 'Bikes: Empty Slots';
+                        e.target.classList.remove('btn-active-lime');
+                        e.target.classList.add('text-slate-300');
+                        showToast('Turntables cleared — ready for your custom 3D models');
+                    }
+                });
+            }
 
-            document.getElementById('toggle-spin-btn').addEventListener('click', (e) => {
-                state.spinEnabled = !state.spinEnabled;
-                if (state.spinEnabled) {
-                    e.target.textContent = 'Spin: On';
-                    e.target.classList.add('btn-active-cyan');
-                    e.target.classList.remove('text-slate-300');
-                } else {
-                    e.target.textContent = 'Spin: Off';
-                    e.target.classList.remove('btn-active-cyan');
-                    e.target.classList.add('text-slate-300');
-                }
-            });
+            const toggleSpinBtn = document.getElementById('toggle-spin-btn');
+            if (toggleSpinBtn) {
+                toggleSpinBtn.addEventListener('click', (e) => {
+                    state.spinEnabled = !state.spinEnabled;
+                    if (state.spinEnabled) {
+                        e.target.textContent = 'Spin: On';
+                        e.target.classList.add('btn-active-cyan');
+                        e.target.classList.remove('text-slate-300');
+                    } else {
+                        e.target.textContent = 'Spin: Off';
+                        e.target.classList.remove('btn-active-cyan');
+                        e.target.classList.add('text-slate-300');
+                    }
+                });
+            }
 
-            document.getElementById('toggle-mood-btn').addEventListener('click', cycleLightingMode);
+            const toggleMoodBtn = document.getElementById('toggle-mood-btn');
+            if (toggleMoodBtn) {
+                toggleMoodBtn.addEventListener('click', cycleLightingMode);
+            }
 
-            document.getElementById('toggle-hud-btn').addEventListener('click', (e) => {
-                state.hudVisible = !state.hudVisible;
-                const controls = document.getElementById('studio-controls');
-                const badge = document.getElementById('hud-badge');
-                if (state.hudVisible) {
-                    controls.classList.remove('opacity-0', 'pointer-events-none', 'translate-y-4');
-                    badge.classList.remove('opacity-0', 'pointer-events-none');
-                    e.target.textContent = 'Hide UI';
-                } else {
-                    controls.classList.add('opacity-0', 'pointer-events-none', 'translate-y-4');
-                    badge.classList.add('opacity-0', 'pointer-events-none');
-                    e.target.textContent = 'Show UI';
-                }
-            });
+            const toggleHudBtn = document.getElementById('toggle-hud-btn');
+            if (toggleHudBtn) {
+                toggleHudBtn.addEventListener('click', (e) => {
+                    state.hudVisible = !state.hudVisible;
+                    const controls = document.getElementById('studio-controls');
+                    const badge = document.getElementById('hud-badge');
+                    if (state.hudVisible) {
+                        if (controls) controls.classList.remove('opacity-0', 'pointer-events-none', 'translate-y-4');
+                        if (badge) badge.classList.remove('opacity-0', 'pointer-events-none');
+                        e.target.textContent = 'Hide UI';
+                    } else {
+                        if (controls) controls.classList.add('opacity-0', 'pointer-events-none', 'translate-y-4');
+                        if (badge) badge.classList.add('opacity-0', 'pointer-events-none');
+                        e.target.textContent = 'Show UI';
+                    }
+                });
+            }
         }
 
         // =========================================================================
