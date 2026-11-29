@@ -14,7 +14,8 @@ Here is a clear breakdown of every factual detail explicitly stated across the w
 - **Primary Contact**: Reach via email at `ishaan@dalvigroup.co.in` (preferred for project inquiries and collaborations).
 - **Social & Code Profiles**:
   - GitHub: `MCGlitch1001` (`https://github.com/MCGlitch1001`)
-  - Instagram: `MCGlitch1001` (`https://instagram.com/MCGlitch1001`)
+  - Instagram: `MCGlitch1001` (`https://instagram.com/mcglitch1001`)
+  - HuggingFace: `MCGlitch1001` (`https://huggingface.co/MCGlitch1001`)
 - **Availability / Work Status**: Open to all projects that are okay with remote work.
 - **Key Pursuits**:
   - Building real-world web and software systems.
@@ -36,6 +37,13 @@ Here is a clear breakdown of every factual detail explicitly stated across the w
 ---
 
 ### 3. Software Projects
+
+#### AI Models:
+- **organic-ai-gemma4-12b**:
+  - **URL**: `https://huggingface.co/MCGlitch1001/organic-ai-gemma4-12b`
+  - **Role**: Built by Me
+  - **Base Model**: Gemma 4 12B
+  - **Description**: A fine-tuned AI model focused on organic farming — built and published by Ishaan on HuggingFace under the `MCGlitch1001` account.
 
 #### Software Built by Ishaan:
 - **Orivaani**:
