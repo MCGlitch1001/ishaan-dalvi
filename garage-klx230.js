@@ -12,29 +12,29 @@
 
         // Accurate PBR material definitions sampled from the reference Kawasaki KLX 230R
         const MATERIAL_SPECS = {
-            limeGreen:      { color: 0x45c814, roughness: 0.24, metalness: 0.05 },
-            limeGreenDark:  { color: 0x35a80d, roughness: 0.28, metalness: 0.05 },
-            seatBlack:      { color: 0x222427, roughness: 0.82, metalness: 0.02 },
-            tankBlack:      { color: 0x1b1d20, roughness: 0.36, metalness: 0.06 },
-            decalBlack:     { color: 0x15171a, roughness: 0.26, metalness: 0.06 },
-            decalWhite:     { color: 0xedf1f4, roughness: 0.24, metalness: 0.12 },
-            frameWhite:     { color: 0xdce0e4, roughness: 0.36, metalness: 0.24 },
-            frameGuard:     { color: 0x393c41, roughness: 0.56, metalness: 0.06 },
-            tireRubber:     { color: 0x2d2f31, roughness: 0.90, metalness: 0.02 },
-            tireDust:       { color: 0x45443f, roughness: 0.94, metalness: 0.01 },
-            rimBlack:       { color: 0x16181c, roughness: 0.25, metalness: 0.78 },
-            aluminum:       { color: 0xc5cacf, roughness: 0.30, metalness: 0.84 },
-            aluminumCast:   { color: 0xa1a6ab, roughness: 0.44, metalness: 0.70 },
-            chrome:         { color: 0xe3e8ed, roughness: 0.11, metalness: 0.96 },
-            spokeSteel:     { color: 0xd0d5da, roughness: 0.22, metalness: 0.90 },
-            cylinderOxide:  { color: 0x766c60, roughness: 0.62, metalness: 0.46 },
-            exhaustHeader:  { color: 0x765540, roughness: 0.56, metalness: 0.54 },
-            mufflerSteel:   { color: 0xd0d4d8, roughness: 0.24, metalness: 0.88 },
-            mufflerCap:     { color: 0x3a3d41, roughness: 0.54, metalness: 0.48 },
-            gaiterRubber:   { color: 0x38322a, roughness: 0.86, metalness: 0.02 },
-            gripTan:        { color: 0xba9b6e, roughness: 0.82, metalness: 0.02 },
-            darkSteel:      { color: 0x2c2f34, roughness: 0.40, metalness: 0.74 },
-            strapBlack:     { color: 0x1c1e21, roughness: 0.88, metalness: 0.02 }
+            limeGreen:      { color: 0x44dc0a, roughness: 0.24, metalness: 0.05, envMapIntensity: 0.34 },
+            limeGreenDark:  { color: 0x2fb206, roughness: 0.28, metalness: 0.05, envMapIntensity: 0.30 },
+            seatBlack:      { color: 0x1c1e21, roughness: 0.82, metalness: 0.02, envMapIntensity: 0.12 },
+            tankBlack:      { color: 0x17191c, roughness: 0.36, metalness: 0.06, envMapIntensity: 0.28 },
+            decalBlack:     { color: 0x121417, roughness: 0.26, metalness: 0.06, envMapIntensity: 0.25 },
+            decalWhite:     { color: 0xedf1f4, roughness: 0.24, metalness: 0.12, envMapIntensity: 0.42 },
+            frameWhite:     { color: 0xdce0e4, roughness: 0.36, metalness: 0.24, envMapIntensity: 0.48 },
+            frameGuard:     { color: 0x32353a, roughness: 0.56, metalness: 0.06, envMapIntensity: 0.18 },
+            tireRubber:     { color: 0x222427, roughness: 0.90, metalness: 0.02, envMapIntensity: 0.10 },
+            tireDust:       { color: 0x3b3a36, roughness: 0.94, metalness: 0.01, envMapIntensity: 0.08 },
+            rimBlack:       { color: 0x14161a, roughness: 0.25, metalness: 0.78, envMapIntensity: 0.55 },
+            aluminum:       { color: 0xc5cacf, roughness: 0.30, metalness: 0.84, envMapIntensity: 0.82 },
+            aluminumCast:   { color: 0xa1a6ab, roughness: 0.44, metalness: 0.70, envMapIntensity: 0.68 },
+            chrome:         { color: 0xe3e8ed, roughness: 0.11, metalness: 0.96, envMapIntensity: 0.95 },
+            spokeSteel:     { color: 0xd0d5da, roughness: 0.22, metalness: 0.90, envMapIntensity: 0.85 },
+            cylinderOxide:  { color: 0x766c60, roughness: 0.62, metalness: 0.46, envMapIntensity: 0.45 },
+            exhaustHeader:  { color: 0x765540, roughness: 0.56, metalness: 0.54, envMapIntensity: 0.55 },
+            mufflerSteel:   { color: 0xd0d4d8, roughness: 0.24, metalness: 0.88, envMapIntensity: 0.82 },
+            mufflerCap:     { color: 0x3a3d41, roughness: 0.54, metalness: 0.48, envMapIntensity: 0.45 },
+            gaiterRubber:   { color: 0x2e2922, roughness: 0.86, metalness: 0.02, envMapIntensity: 0.10 },
+            gripTan:        { color: 0xc2985c, roughness: 0.82, metalness: 0.02, envMapIntensity: 0.14 },
+            darkSteel:      { color: 0x26292e, roughness: 0.40, metalness: 0.74, envMapIntensity: 0.52 },
+            strapBlack:     { color: 0x181a1d, roughness: 0.88, metalness: 0.02, envMapIntensity: 0.10 }
         };
 
         // =========================================================================
@@ -1340,10 +1340,10 @@
                 const materials = {};
                 for (const [key, spec] of Object.entries(MATERIAL_SPECS)) {
                     materials[key] = new THREE.MeshStandardMaterial({
-                        color: spec.color,
+                        color: new THREE.Color(spec.color).convertSRGBToLinear(),
                         roughness: spec.roughness,
                         metalness: spec.metalness,
-                        envMapIntensity: 0.85
+                        envMapIntensity: spec.envMapIntensity !== undefined ? spec.envMapIntensity : 0.45
                     });
                 }
 

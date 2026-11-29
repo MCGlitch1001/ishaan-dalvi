@@ -31,10 +31,10 @@
 
         /** Exact color palette calibrated to the photographed Hero Impulse */
         const COLORS = {
-            orangeTank:     0xf2551b,
-            orangeDeep:     0xd84312,
-            blueFender:     0x1c4ea0,
-            blueFenderDark: 0x153b7a,
+            orangeTank:     0xff4f0d,
+            orangeDeep:     0xe03a04,
+            blueFender:     0x1548b2,
+            blueFenderDark: 0x0f3488,
             silverShroud:   0xc9cfd6,
             silverAlloy:    0xb8bfc7,
             silverRim:      0xc4c9cf,
@@ -42,22 +42,22 @@
             enginePewter:   0x969da5,
             engineDark:     0x23262a,
             frameBlack:     0x1b1d20,
-            tireRubber:     0x1c1e21,
-            tireKnob:       0x24272b,
-            seatBlack:      0x1d1f23,
-            gaiterBlack:    0x17191c,
-            sidePanelBlack: 0x1e2024,
-            redGuard:       0xe03219,
-            redGuardDark:   0xb82410,
+            tireRubber:     0x181a1d,
+            tireKnob:       0x202327,
+            seatBlack:      0x1a1c20,
+            gaiterBlack:    0x15171a,
+            sidePanelBlack: 0x1c1e22,
+            redGuard:       0xeb260c,
+            redGuardDark:   0xc21a06,
             exhaustBronze:  0x5a4132,
             exhaustDark:    0x332823,
             maskWhite:      0xd9d8d1,
             decalWhite:     0xebeef2,
             decalBlack:     0x141619,
-            reflectorAmber: 0xde6a14,
+            reflectorAmber: 0xea6c0a,
             strapBrown:     0x6e4a35,
             chainSteel:     0x45494e,
-            shockRed:       0xc4281b
+            shockRed:       0xd62414
         };
 
         // =========================================================================
@@ -363,10 +363,10 @@
                             dummy.updateMatrix();
                             instMesh.setMatrixAt(i, dummy.matrix);
 
-                            // Combine base color, baked voxel AO, and subtle per-cube studio grain
+                            // Combine base color (converted sRGB->linear), baked voxel AO, and subtle per-cube studio grain
                             const ao = this.computeAO(v.ix, v.iy, v.iz, v.isFine);
                             const grain = 0.985 + voxelHash(v.ix, v.iy, v.iz) * 0.03;
-                            tmpColor.setHex(v.color);
+                            tmpColor.setHex(v.color).convertSRGBToLinear();
                             tmpColor.multiplyScalar(ao * grain);
                             instMesh.setColorAt(i, tmpColor);
                         }
@@ -1446,16 +1446,16 @@
             }, extra));
 
             return {
-                glossyPaint:    mk(0.24, 0.08, { envMapIntensity: 0.65 }),
-                metallicSilver: mk(0.28, 0.80, { envMapIntensity: 1.10 }),
-                chrome:         mk(0.14, 0.92, { envMapIntensity: 1.30 }),
-                engineAlloy:    mk(0.42, 0.62, { envMapIntensity: 0.85 }),
-                rubberMatte:    mk(0.88, 0.02, { envMapIntensity: 0.18 }),
-                siliconeRed:    mk(0.46, 0.04, { envMapIntensity: 0.38 }),
-                darkMetal:      mk(0.50, 0.44, { envMapIntensity: 0.55 }),
-                exhaustBronze:  mk(0.44, 0.66, { envMapIntensity: 0.85 }),
-                leatherBrown:   mk(0.84, 0.02, { envMapIntensity: 0.20 }),
-                reflectorAmber: mk(0.15, 0.10, { emissive: new THREE.Color(0x2e1100), envMapIntensity: 1.0 })
+                glossyPaint:    mk(0.24, 0.08, { envMapIntensity: 0.36 }),
+                metallicSilver: mk(0.28, 0.80, { envMapIntensity: 0.95 }),
+                chrome:         mk(0.14, 0.92, { envMapIntensity: 1.15 }),
+                engineAlloy:    mk(0.42, 0.62, { envMapIntensity: 0.72 }),
+                rubberMatte:    mk(0.88, 0.02, { envMapIntensity: 0.12 }),
+                siliconeRed:    mk(0.46, 0.04, { envMapIntensity: 0.25 }),
+                darkMetal:      mk(0.50, 0.44, { envMapIntensity: 0.42 }),
+                exhaustBronze:  mk(0.44, 0.66, { envMapIntensity: 0.72 }),
+                leatherBrown:   mk(0.84, 0.02, { envMapIntensity: 0.14 }),
+                reflectorAmber: mk(0.15, 0.10, { emissive: new THREE.Color(0x2e1100).convertSRGBToLinear(), envMapIntensity: 0.8 })
             };
         }
 
