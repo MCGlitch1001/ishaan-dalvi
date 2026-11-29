@@ -158,6 +158,7 @@
                 desiredPhi: 1.37,
                 radius: 15.2,
                 desiredRadius: 15.2,
+                heightOffset: 2.50,
                 isDragging: false,
                 prevX: 0,
                 prevY: 0,
@@ -1955,9 +1956,10 @@
             const o = state.orbit;
             if (!state.camera) return;
             const sinPhi = Math.sin(o.phi);
+            const camY = Math.max(0.3, o.target.y + o.radius * Math.cos(o.phi) - (o.heightOffset || 0));
             state.camera.position.set(
                 o.target.x + o.radius * sinPhi * Math.sin(o.theta),
-                o.target.y + o.radius * Math.cos(o.phi),
+                camY,
                 o.target.z + o.radius * sinPhi * Math.cos(o.theta)
             );
             state.camera.lookAt(o.target);
