@@ -2,16 +2,22 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>DirtShack — 3D Voxel Motorcycle Garage</title>
-
-    <!-- Tailwind CSS for responsive studio controls and UI -->
-    <script src="https://cdn.tailwindcss.com"></script>
+    <meta name="description" content="Interactive 3D voxel motorcycle workshop showcasing the Hero Impulse and Kawasaki KLX 230R inside the DirtShack garage.">
+    <link rel="canonical" href="https://ishaan.dalvigroup.co.in/garage.html">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23050608'/%3E%3Cpath d='M10 9h3v14h-3V9zm7 0h4.5c3 0 5 2 5 5v4c0 3-2 5-5 5H17V9zm3 2.8v8.4h1.4c1.4 0 2.2-.8 2.2-2.4v-3.6c0-1.6-.8-2.4-2.2-2.4H20z' fill='%2306b6d4'/%3E%3C/svg%3E">
+    <meta property="og:title" content="DirtShack — 3D Voxel Motorcycle Garage">
+    <meta property="og:description" content="Interactive 3D voxel motorcycle workshop showcasing the Hero Impulse and Kawasaki KLX 230R.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://ishaan.dalvigroup.co.in/garage.html">
+    <meta name="twitter:card" content="summary">
 
     <!-- Inter Font -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+    <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"></noscript>
 
     <!-- Three.js r128 -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -78,26 +84,94 @@
             border-color: rgba(163, 230, 53, 0.55);
             color: #bef264;
         }
+
+        /* Lightweight native replacements for Tailwind utility classes */
+        #garage-blackout {
+            pointer-events: none;
+            position: absolute;
+            inset: 0;
+            z-index: 40;
+            background: #000000;
+        }
+
+        #loader {
+            position: absolute;
+            inset: 0;
+            z-index: 30;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: #000000;
+            transition: opacity 0.7s ease;
+        }
+
+        #loader.is-hidden {
+            opacity: 0;
+        }
+
+        .loader-spinner {
+            width: 40px;
+            height: 40px;
+            border-radius: 9999px;
+            border: 2px solid rgba(34, 211, 238, 0.2);
+            border-top-color: #22d3ee;
+            animation: spin360 0.9s linear infinite;
+            margin-bottom: 12px;
+        }
+
+        @keyframes spin360 {
+            to { transform: rotate(360deg); }
+        }
+
+        .loader-text {
+            font-size: 12px;
+            letter-spacing: 0.22em;
+            text-transform: uppercase;
+            color: #94a3b8;
+            font-weight: 500;
+            margin: 0;
+        }
+
+        #toast {
+            pointer-events: none;
+            opacity: 0;
+            transform: translate(-50%, 8px);
+            transition: opacity 0.3s ease, transform 0.3s ease;
+            position: absolute;
+            top: 64px;
+            left: 50%;
+            z-index: 30;
+            border-radius: 12px;
+            padding: 8px 16px;
+            font-size: 12px;
+            color: #a5f3fc;
+            border-color: rgba(34, 211, 238, 0.3);
+        }
+
+        #toast.is-visible {
+            opacity: 1;
+            transform: translate(-50%, 0);
+        }
     </style>
 </head>
-<body class="bg-black text-slate-100 antialiased">
+<body>
 
     <!-- Main 3D Viewport Container -->
     <div id="canvas-container">
         <!-- Seamless black void vignette so the diorama melts into page & footer -->
         <div class="void-vignette"></div>
         <!-- Pitch-black cavern blackout veil when embedded (lifted as shop lights power on) -->
-        <div id="garage-blackout" class="pointer-events-none absolute inset-0 z-40 bg-black"></div>
+        <div id="garage-blackout"></div>
 
         <!-- Subtle Loading Overlay -->
-        <div id="loader" class="absolute inset-0 z-30 flex flex-col items-center justify-center bg-black transition-opacity duration-700">
-            <div class="w-10 h-10 rounded-full border-2 border-cyan-400/20 border-t-cyan-400 animate-spin mb-3"></div>
-            <p class="text-xs tracking-[0.22em] uppercase text-slate-400 font-medium">Building Voxel Workshop...</p>
+        <div id="loader">
+            <div class="loader-spinner" aria-hidden="true"></div>
+            <p class="loader-text">Building Voxel Workshop...</p>
         </div>
 
         <!-- Status Toast (Non-blocking notification instead of alert) -->
-        <div id="toast" class="pointer-events-none opacity-0 translate-y-2 transition-all duration-300 absolute top-16 left-1/2 -translate-x-1/2 z-30 glass-panel rounded-xl px-4 py-2 text-xs text-cyan-200 border-cyan-400/30">
-        </div>
+        <div id="toast" role="status" aria-live="polite" class="glass-panel"></div>
     </div>
 
     <script>
@@ -223,12 +297,10 @@
             const el = document.getElementById('toast');
             if (!el) return;
             el.textContent = msg;
-            el.classList.remove('opacity-0', 'translate-y-2');
-            el.classList.add('opacity-100', 'translate-y-0');
+            el.classList.add('is-visible');
             clearTimeout(toastTimer);
             toastTimer = setTimeout(() => {
-                el.classList.add('opacity-0', 'translate-y-2');
-                el.classList.remove('opacity-100', 'translate-y-0');
+                el.classList.remove('is-visible');
             }, 2400);
         }
 
@@ -1558,8 +1630,8 @@
             const p = CAMERA_PRESETS[name];
             if (!p) return;
             const aspect = window.innerWidth / Math.max(1, window.innerHeight);
-            // Automatically pull back slightly on portrait/mobile screens so wide framing stays intact
-            const responsiveBoost = aspect < 1.0 ? (1.35 / Math.max(0.55, aspect)) : (aspect < 1.45 ? 1.15 : 1.0);
+            // Pull back moderately on portrait/mobile screens while keeping bikes prominent
+            const responsiveBoost = aspect < 1.0 ? (1.08 / Math.max(0.68, aspect)) : (aspect < 1.45 ? 1.15 : 1.0);
 
             state.orbit.desiredTheta = p.theta;
             state.orbit.desiredPhi = p.phi;
@@ -1838,8 +1910,9 @@
                 scene.fog = new THREE.FogExp2(0x000000, 0.026);
                 state.scene = scene;
 
-                // Wide cinematic lens (36deg FOV keeps voxel geometry crisp & architectural)
-                const camera = new THREE.PerspectiveCamera(36, width / height, 0.2, 80);
+                // Wide cinematic lens (36deg desktop, 44deg portrait mobile to reduce letterboxing)
+                const initAspect = width / Math.max(1, height);
+                const camera = new THREE.PerspectiveCamera(initAspect < 1.0 ? 44 : 36, initAspect, 0.2, 80);
                 state.camera = camera;
 
                 const renderer = new THREE.WebGLRenderer({
@@ -1923,7 +1996,9 @@
                 window.addEventListener('resize', () => {
                     const w = container.clientWidth || window.innerWidth;
                     const h = container.clientHeight || window.innerHeight;
-                    camera.aspect = w / Math.max(1, h);
+                    const aspect = w / Math.max(1, h);
+                    camera.aspect = aspect;
+                    camera.fov = aspect < 1.0 ? 44 : 36;
                     camera.updateProjectionMatrix();
                     renderer.setSize(w, h);
                 });
@@ -1931,7 +2006,7 @@
                 // Fade out loader cleanly
                 const loader = document.getElementById('loader');
                 if (loader) {
-                    loader.classList.add('opacity-0');
+                    loader.classList.add('is-hidden');
                     setTimeout(() => loader.remove(), 750);
                 }
 
@@ -1944,7 +2019,7 @@
                 console.error('Failed to initialize 3D Garage Scene:', err);
                 const loader = document.getElementById('loader');
                 if (loader) {
-                    loader.innerHTML = '<p class="text-sm text-red-400 px-6 text-center">WebGL could not be initialized on this device.</p>';
+                    loader.innerHTML = '<p style="font-size:14px;color:#f87171;padding:0 24px;text-align:center;">WebGL could not be initialized on this device.</p>';
                 }
             }
         }

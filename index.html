@@ -6,14 +6,22 @@
   <title>Ishaan Dalvi — Software Developer • Pune, India</title>
   <meta name="description" content="Official portfolio and entity verification for Ishaan Dalvi, a software developer based in Pune, India at Dalvi Consultancy. Creator of Orivaani, RTO Calculator, and Linca." />
   <meta name="author" content="Ishaan Dalvi" />
-  <link rel="canonical" href="https://ishaan.dalvigroup.co.in" />
+  <link rel="canonical" href="https://ishaan.dalvigroup.co.in/" />
   <link rel="alternate" type="text/markdown" href="/llms.txt" title="LLM and Agent Context" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23050608'/%3E%3Cpath d='M10 9h3v14h-3V9zm7 0h4.5c3 0 5 2 5 5v4c0 3-2 5-5 5H17V9zm3 2.8v8.4h1.4c1.4 0 2.2-.8 2.2-2.4v-3.6c0-1.6-.8-2.4-2.2-2.4H20z' fill='%2306b6d4'/%3E%3C/svg%3E" />
 
   <!-- OpenGraph & Social Entity Metadata -->
+  <meta property="og:site_name" content="Ishaan Dalvi" />
+  <meta property="og:locale" content="en_IN" />
   <meta property="og:title" content="Ishaan Dalvi — Software Developer • Pune, India" />
   <meta property="og:description" content="Portfolio of Ishaan Dalvi (Dalvi Consultancy). Builder of Orivaani, RTO Calculator, Linca; steward of a 14,000 sq. ft. organic food forest in Pune." />
-  <meta property="og:url" content="https://ishaan.dalvigroup.co.in" />
+  <meta property="og:url" content="https://ishaan.dalvigroup.co.in/" />
   <meta property="og:type" content="profile" />
+
+  <!-- Twitter Card Metadata -->
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="Ishaan Dalvi — Software Developer • Pune, India" />
+  <meta name="twitter:description" content="Portfolio of Ishaan Dalvi (Dalvi Consultancy). Builder of Orivaani, RTO Calculator, Linca; steward of a 14,000 sq. ft. organic food forest in Pune." />
 
   <!-- JSON-LD Entity Verification Schema (Generative Engine Optimization - GEO) -->
   <script type="application/ld+json">
@@ -35,6 +43,7 @@
         "sameAs": [
           "https://github.com/MCGlitch1001",
           "https://instagram.com/MCGlitch1001",
+          "https://huggingface.co/MCGlitch1001",
           "https://www.dalvigroup.co.in"
         ],
         "homeLocation": {
@@ -195,13 +204,15 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="dns-prefetch" href="https://cdnjs.cloudflare.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"></noscript>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     :root {
       --bg-obsidian: #050608;
       --cyan-primary: #06b6d4;
-      --glass-bg: rgba(11, 15, 22, 0.56);
+      --glass-bg: rgba(8, 12, 18, 0.86);
       --glass-border: rgba(255, 255, 255, 0.14);
       --glass-top-edge: rgba(186, 230, 253, 0.32);
       --text-primary: #F5F7FA;
@@ -236,17 +247,27 @@
     }
 
     html {
-      scroll-behavior: smooth;
       background-color: var(--bg-obsidian);
       color: var(--text-primary);
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
       -webkit-font-smoothing: antialiased;
     }
 
+    @media (prefers-reduced-motion: no-preference) {
+      html {
+        scroll-behavior: smooth;
+      }
+    }
+
     body {
       background-color: var(--bg-obsidian);
-      overflow-x: hidden;
+      overflow-x: clip;
       margin: 0;
+    }
+
+    :where(a:any-link, button, [role="button"]):focus-visible {
+      outline: 2px solid #22d3ee;
+      outline-offset: 2px;
     }
 
     .font-mono-telemetry {
@@ -429,7 +450,7 @@
       min-height: 54px;
       padding: 11px 20px 12px 13px;
       border-radius: 26px;
-      background: rgba(11, 15, 22, 0.64);
+      background: rgba(9, 13, 20, 0.86);
       backdrop-filter: blur(24px) saturate(180%);
       -webkit-backdrop-filter: blur(24px) saturate(180%);
       border: 1px solid rgba(255, 255, 255, 0.14);
@@ -604,7 +625,7 @@
       position: relative;
       z-index: 12;
       touch-action: pan-y;
-      will-change: width, height, border-radius, transform, opacity;
+      will-change: transform, opacity;
     }
 
     /* Organic Soil / Dirt Descent & Pitch-Black Cavern Veil (Garden -> Dirt -> Black -> Garage Lights) */
@@ -721,6 +742,12 @@
       border-bottom: 1px solid rgba(255, 255, 255, 0.06);
     }
 
+    @media (max-width: 767px) {
+      .garage-section {
+        min-height: 0;
+      }
+    }
+
     /* Smooth gradient bridge dissolving the 3D garage bottom edge into the footer */
     .garage-footer-bridge {
       position: relative;
@@ -781,7 +808,7 @@
       transition:
         opacity 0.45s ease,
         filter 0.25s ease;
-      will-change: left, top, width, height, opacity;
+      will-change: opacity;
     }
 
     .garage-dirtshack-wallpaper.is-ready {
@@ -892,7 +919,7 @@
     }
 
     .hotspot-pill-btn {
-      min-height: 38px;
+      min-height: 40px;
       padding: 8px 16px;
       border-radius: 9999px;
       background: rgba(10, 14, 22, 0.74);
@@ -1044,9 +1071,9 @@
           <span class="font-mono-telemetry text-[11px] sm:text-[11.5px] tracking-[0.08em] text-[#9BA4B5]">
             15 • PUNE, INDIA
           </span>
-          <span class="text-white/20">•</span>
-          <a href="https://github.com/MCGlitch1001" target="_blank" rel="me noopener noreferrer" class="font-mono-telemetry text-[11px] sm:text-[11.5px] text-cyan-300 hover:text-cyan-200 transition inline-flex items-center gap-1.5 py-0.5 px-2 rounded-full bg-cyan-400/10 border border-cyan-300/20">
-            <svg class="w-3 h-3 fill-current" viewBox="0 0 24 24"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
+          <span class="text-white/20" aria-hidden="true">•</span>
+          <a href="https://github.com/MCGlitch1001" target="_blank" rel="me noopener noreferrer" class="font-mono-telemetry text-[11px] sm:text-[11.5px] text-cyan-300 hover:text-cyan-200 transition inline-flex items-center gap-1.5 min-h-[32px] py-1.5 px-3 rounded-full bg-cyan-400/10 border border-cyan-300/20">
+            <svg class="w-3 h-3 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
             <span>github.com/MCGlitch1001</span>
           </a>
         </div>
@@ -1071,8 +1098,8 @@
 
   <!-- 3. Section 2 — Selected Software (Infinite Horizontal Real-Logo + Name Carousel) -->
   <section class="reveal-section max-w-[1240px] mx-auto px-4 sm:px-6 py-20 sm:py-24 flex flex-col gap-8 sm:gap-10" aria-label="Selected Software">
-    <div class="flex items-center justify-between px-1 gap-3">
-      <h2 class="text-[17px] sm:text-[18px] font-medium tracking-[-0.015em] text-[#F5F7FA]/90">Selected Software</h2>
+    <div class="vision-glass-compact rounded-2xl px-4 sm:px-5 py-3 flex items-center justify-between gap-3">
+      <h2 class="text-[17px] sm:text-[18px] font-medium tracking-[-0.015em] text-[#F5F7FA]">Selected Software</h2>
       <span class="font-mono-telemetry text-[10px] sm:text-[11px] tracking-[0.06em] text-[#9BA4B5]">TAP ANY APP TO INSPECT</span>
     </div>
 
@@ -1102,14 +1129,14 @@
           <span id="modal-url-bar" class="font-mono-telemetry text-[11px] sm:text-[11.5px] text-[#9BA4B5] truncate max-w-[60%]">
             https://orivaani.dalvigroup.co.in
           </span>
-          <a id="modal-external-top" href="https://orivaani.dalvigroup.co.in" target="_blank" rel="noopener noreferrer" class="text-[11.5px] text-cyan-300 hover:text-cyan-200 transition whitespace-nowrap py-1 px-2">
+          <a id="modal-external-top" href="https://orivaani.dalvigroup.co.in" target="_blank" rel="noopener noreferrer" class="text-[11.5px] text-cyan-300 hover:text-cyan-200 transition whitespace-nowrap min-h-[32px] py-1.5 px-3 inline-flex items-center">
             Open ↗
           </a>
         </div>
 
         <!-- Live Iframe + Graceful Fallback -->
         <div class="relative flex-1 w-full h-full overflow-hidden">
-          <div id="modal-iframe-fallback" class="absolute inset-0 flex flex-col items-center justify-center p-6 sm:p-8 text-center gap-4 bg-gradient-to-b from-[#0b101b] to-[#06080e]">
+          <div id="modal-iframe-fallback" class="relative z-10 h-full flex flex-col items-center justify-center p-6 sm:p-8 text-center gap-4 bg-gradient-to-b from-[#0b101b] to-[#06080e]">
             <div id="modal-fallback-logo" class="w-14 h-14 rounded-2xl bg-white/[0.06] border border-cyan-300/25 flex items-center justify-center overflow-hidden p-2"></div>
             <div>
               <p id="modal-fallback-name" class="text-[17px] font-medium text-[#F5F7FA] mb-1">Orivaani</p>
@@ -1117,21 +1144,21 @@
                 Loading live preview. If this site restricts embedded frames, open it directly below.
               </p>
             </div>
-            <a id="modal-fallback-link" href="https://orivaani.dalvigroup.co.in" target="_blank" rel="noopener noreferrer" class="px-5 py-2.5 rounded-full bg-cyan-400/15 hover:bg-cyan-400/25 border border-cyan-300/35 text-[13px] font-medium text-cyan-100 transition">
+            <a id="modal-fallback-link" href="https://orivaani.dalvigroup.co.in" target="_blank" rel="noopener noreferrer" class="min-h-[44px] px-5 py-2.5 rounded-full bg-cyan-400/15 hover:bg-cyan-400/25 border border-cyan-300/35 text-[13px] font-medium text-cyan-100 transition inline-flex items-center">
               Launch Website ↗
             </a>
           </div>
-          <iframe id="modal-site-iframe" title="Project Live Preview" class="relative z-10 w-full h-full border-0 bg-white opacity-0 transition-opacity duration-500"></iframe>
+          <iframe id="modal-site-iframe" title="Project Live Preview" class="absolute inset-0 z-20 w-full h-full border-0 bg-white opacity-0 pointer-events-none transition-opacity duration-500"></iframe>
         </div>
       </div>
 
       <!-- Right Side Panel: Real Logo, Name, Description & Close -->
-      <aside class="w-full md:w-[340px] lg:w-[370px] p-5 sm:p-8 flex flex-col justify-between gap-5 bg-[#090d16]/90 shrink-0 overflow-y-auto">
+      <aside class="w-full md:w-[340px] lg:w-[370px] p-5 sm:p-8 flex flex-col justify-between gap-5 bg-[#090d16]/95 shrink-0 overflow-y-auto">
         <div>
           <div class="flex items-start justify-between gap-4 mb-5">
             <div id="modal-side-logo" class="w-12 h-12 rounded-2xl bg-white/[0.07] border border-cyan-300/30 flex items-center justify-center overflow-hidden p-2 shrink-0"></div>
-            <button type="button" id="modal-close-btn" aria-label="Close project window" class="w-10 h-10 rounded-full bg-white/[0.06] hover:bg-white/[0.14] border border-white/15 flex items-center justify-center text-[#F5F7FA] transition cursor-pointer">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+            <button type="button" id="modal-close-btn" aria-label="Close project window" class="w-11 h-11 rounded-full bg-white/[0.06] hover:bg-white/[0.14] border border-white/15 flex items-center justify-center text-[#F5F7FA] transition cursor-pointer">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
             </button>
           </div>
 
@@ -1154,7 +1181,7 @@
             </div>
             <div>
               <span class="font-mono-telemetry text-[10px] uppercase tracking-wider text-cyan-200/60 block mb-0.5">Entity Verification</span>
-              <p id="modal-project-verify" class="font-mono-telemetry text-[11.5px] text-[#9BA4B5] break-all">orivaani.dalvigroup.co.in • Owned Subdomain Proof</p>
+              <p id="modal-project-verify" class="font-mono-telemetry text-[11.5px] text-[#9BA4B5] break-words">orivaani.dalvigroup.co.in • Owned Subdomain Proof</p>
             </div>
           </div>
         </div>
@@ -1162,7 +1189,7 @@
         <div class="pt-4 border-t border-white/10 flex flex-col gap-3">
           <a id="modal-visit-btn" href="https://orivaani.dalvigroup.co.in" target="_blank" rel="noopener noreferrer" class="w-full min-h-[46px] py-3 px-5 rounded-full bg-cyan-400/18 hover:bg-cyan-400/28 border border-cyan-300/35 text-center text-[13.5px] font-medium text-[#F5F7FA] transition flex items-center justify-center gap-2">
             <span>Visit Live Site</span>
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="7" y1="17" x2="17" y2="7"></line><polyline points="7 7 17 7 17 17"></polyline></svg>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="7" y1="17" x2="17" y2="7"></line><polyline points="7 7 17 7 17 17"></polyline></svg>
           </a>
         </div>
       </aside>
@@ -1247,13 +1274,13 @@
         <div id="creature-callouts-layer" class="absolute inset-0 z-25 pointer-events-none overflow-hidden"></div>
 
         <!-- Simple Minimal Dialogue Box with Cross (Click cross or outside to return to normal view) -->
-        <div id="hotspot-focus-card" class="hotspot-focus-card" role="dialog" aria-live="polite">
+        <div id="hotspot-focus-card" class="hotspot-focus-card" role="dialog" aria-labelledby="focus-card-title" aria-live="polite">
           <div class="flex items-center justify-between gap-4 mb-1.5">
             <h3 id="focus-card-title" class="text-[16px] sm:text-[17px] font-medium tracking-[-0.015em] text-[#F5F7FA]">
               Soil
             </h3>
-            <button type="button" id="focus-close-btn" aria-label="Return to normal view" class="w-8 h-8 rounded-full bg-white/[0.08] hover:bg-white/[0.18] border border-white/15 flex items-center justify-center text-[#F5F7FA] transition cursor-pointer shrink-0">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+            <button type="button" id="focus-close-btn" aria-label="Return to normal view" class="w-11 h-11 rounded-full bg-white/[0.08] hover:bg-white/[0.18] border border-white/15 flex items-center justify-center text-[#F5F7FA] transition cursor-pointer shrink-0">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
             </button>
           </div>
           <p id="focus-card-desc" class="text-[13.5px] sm:text-[14px] font-light leading-[1.55] text-[#9BA4B5]">
@@ -1269,7 +1296,7 @@
     <iframe
       src="garage.html"
       title="DirtShack — 3D Voxel Motorcycle Garage"
-      class="w-full h-screen border-0 block bg-black"
+      class="w-full h-[65vh] min-h-[460px] md:h-screen border-0 block bg-black"
       loading="lazy"
     ></iframe>
   </section>
@@ -1281,21 +1308,21 @@
   <footer class="reveal-section max-w-[1180px] mx-auto px-4 sm:px-6 pt-8 sm:pt-12 pb-14">
     <div class="vision-glass rounded-[24px] sm:rounded-[26px] px-5 sm:px-6 py-5 flex flex-col gap-4 text-[13px] text-[#9BA4B5]">
       <div class="flex flex-col md:flex-row items-center justify-between gap-4">
-        <div class="flex flex-wrap items-center justify-center md:justify-start gap-3">
+        <div class="flex flex-wrap items-center justify-center md:justify-start gap-x-3 gap-y-1">
           <span class="font-medium text-[#F5F7FA]">Ishaan Dalvi</span>
-          <span>•</span>
+          <span aria-hidden="true">•</span>
           <span class="font-mono-telemetry text-[11.5px]">PUNE, INDIA</span>
-          <span>•</span>
-          <span class="font-mono-telemetry text-[11.5px] text-cyan-300/80">DALVI CONSULTANCY</span>
+          <span class="hidden sm:inline" aria-hidden="true">•</span>
+          <span class="font-mono-telemetry text-[11.5px] text-cyan-300/90 basis-full sm:basis-auto text-center sm:text-left">DALVI CONSULTANCY</span>
         </div>
-        <div class="flex flex-wrap items-center justify-center gap-5">
-          <a href="https://github.com/MCGlitch1001" target="_blank" rel="me noopener noreferrer" class="hover:text-cyan-300 transition py-1 flex items-center gap-1.5 text-cyan-200/90">
-            <svg class="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
+        <div class="flex flex-wrap items-center justify-center gap-3 sm:gap-5">
+          <a href="https://github.com/MCGlitch1001" target="_blank" rel="me noopener noreferrer" class="hover:text-cyan-300 transition min-h-[32px] py-1.5 px-2 inline-flex items-center gap-1.5 text-cyan-200/90">
+            <svg class="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
             <span>GitHub</span>
           </a>
-          <a href="https://www.dalvigroup.co.in" target="_blank" rel="me noopener noreferrer" class="hover:text-[#F5F7FA] transition py-1">Dalvi Group</a>
-          <a href="/llms.txt" target="_blank" class="hover:text-cyan-200 font-mono-telemetry text-[11px] border border-cyan-400/35 bg-cyan-400/10 px-2.5 py-0.5 rounded text-cyan-200 transition">/llms.txt</a>
-          <button type="button" id="copy-email-btn" class="hover:text-[#F5F7FA] transition cursor-pointer py-1">
+          <a href="https://www.dalvigroup.co.in" target="_blank" rel="me noopener noreferrer" class="hover:text-[#F5F7FA] transition min-h-[32px] py-1.5 px-2 inline-flex items-center">Dalvi Group</a>
+          <a href="/llms.txt" target="_blank" class="hover:text-cyan-200 font-mono-telemetry text-[11px] border border-cyan-400/35 bg-cyan-400/10 min-h-[32px] px-3 py-1.5 rounded text-cyan-200 transition inline-flex items-center">/llms.txt</a>
+          <button type="button" id="copy-email-btn" class="hover:text-[#F5F7FA] transition cursor-pointer min-h-[32px] py-1.5 px-2 inline-flex items-center">
             ishaan@dalvigroup.co.in
           </button>
         </div>
@@ -1308,7 +1335,7 @@
   </footer>
 
   <!-- Custom Toast Notification for Clipboard Action -->
-  <div id="toast-message" class="vision-glass-compact fixed bottom-6 right-6 z-50 px-4 py-2.5 rounded-full text-[12.5px] text-[#F5F7FA] opacity-0 translate-y-2 pointer-events-none transition-all duration-300">
+  <div id="toast-message" role="status" aria-live="polite" class="vision-glass-compact fixed bottom-6 right-6 z-50 px-4 py-2.5 rounded-full text-[12.5px] text-[#F5F7FA] opacity-0 translate-y-2 pointer-events-none transition-all duration-300">
     Copied ishaan@dalvigroup.co.in
   </div>
 
@@ -1483,7 +1510,7 @@
         ctx.fillStyle = '#050608';
         ctx.fillRect(0, 0, width, height);
 
-        ctx.fillStyle = '#06b6d4';
+        ctx.fillStyle = 'rgba(6, 182, 212, 0.44)';
         drawHalftoneBand(topDots, time, scrollRatio);
         drawHalftoneBand(bottomDots, time, scrollRatio);
       }
@@ -1498,16 +1525,18 @@
       function bindUploadSlot(slot, input, placeholder, altText) {
         if (!slot || !input) return;
 
+        let activeObjectUrl = null;
         function applyFile(file) {
           if (!file || !file.type.startsWith('image/')) return;
-          const url = URL.createObjectURL(file);
+          if (activeObjectUrl) URL.revokeObjectURL(activeObjectUrl);
+          activeObjectUrl = URL.createObjectURL(file);
           let img = slot.querySelector('img');
           if (!img) {
             img = document.createElement('img');
             img.alt = altText;
             slot.appendChild(img);
           }
-          img.src = url;
+          img.src = activeObjectUrl;
           if (placeholder) placeholder.style.display = 'none';
         }
 
@@ -1523,8 +1552,15 @@
 
         slot.addEventListener('click', () => input.click());
         slot.addEventListener('keydown', (e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
+          if (e.key === 'Enter') {
             e.preventDefault();
+            input.click();
+          } else if (e.key === ' ') {
+            e.preventDefault();
+          }
+        });
+        slot.addEventListener('keyup', (e) => {
+          if (e.key === ' ') {
             input.click();
           }
         });
@@ -1577,6 +1613,7 @@
           role: 'Lead Developer • Built by Ishaan',
           domain: 'orivaani.dalvigroup.co.in',
           url: 'https://orivaani.dalvigroup.co.in',
+          useFallbackIcon: true,
           techStack: 'React • Vite • Web Audio API • Tailwind CSS',
           verification: 'Official Dalvi Group Subdomain Proof',
           description: 'Voice-first oral memoir web platform that records family elders’ spoken stories, transcribes audio, and compiles memories into printed keepsake books.',
@@ -1588,6 +1625,7 @@
           role: 'Lead Developer • Built by Ishaan',
           domain: 'rtocalc.dalvigroup.co.in',
           url: 'https://rtocalc.dalvigroup.co.in',
+          useFallbackIcon: true,
           techStack: 'JavaScript (ES6+) • Tailwind CSS • jsPDF (Client-Side)',
           verification: 'Official Dalvi Group Subdomain Proof',
           description: 'High-speed Maharashtra and BH-series vehicle tax, road tax, and re-registration penalty calculator with instant offline computation and downloadable PDF reports.',
@@ -1599,6 +1637,8 @@
           role: 'Lead Developer • Built by Ishaan',
           domain: 'linca.dalvigroup.co.in',
           url: 'https://linca.dalvigroup.co.in',
+          useFallbackIcon: true,
+          embeddable: false,
           techStack: 'JavaScript • Edge Routing • Tailwind CSS',
           verification: 'Official Dalvi Group Subdomain Proof',
           description: 'Low-latency digital link routing and smart workflow redirection hub engineered under Dalvi Group for clutter-free URL sharing.',
@@ -1613,6 +1653,7 @@
           role: 'Collaborator • Web Architecture',
           domain: 'dirtshack.in',
           url: 'https://dirtshack.in',
+          embeddable: false,
           techStack: 'HTML5 • CSS3 • JavaScript • Commerce Integration',
           verification: 'Production Commerce Deployment',
           description: 'Pune-born off-road dirt biking gear, custom Kawasaki KLX 230 performance parts, and trail rider commerce platform. Built website frontend and catalog structure.',
@@ -1646,6 +1687,7 @@
           role: 'Collaborator • Web Architecture',
           domain: 'pdlc.dalvigroup.co.in',
           url: 'https://pdlc.dalvigroup.co.in/',
+          useFallbackIcon: true,
           techStack: 'HTML5 • Tailwind CSS • Web Standards',
           verification: 'Official Dalvi Group Subdomain Proof',
           description: 'PDLC smart glass and switchable privacy film solutions platform managed under Dalvi Group for architectural and corporate installations.',
@@ -1656,6 +1698,11 @@
       function createRealLogoNode(project, sizeClass = 'w-6 h-6') {
         const wrap = document.createElement('span');
         wrap.className = 'w-full h-full flex items-center justify-center relative text-cyan-300';
+
+        if (project.useFallbackIcon) {
+          wrap.innerHTML = project.fallbackSvg;
+          return wrap;
+        }
 
         const img = document.createElement('img');
         img.src = `https://www.google.com/s2/favicons?domain=${encodeURIComponent(project.domain)}&sz=128`;
@@ -1695,8 +1742,19 @@
       const modalVerify = document.getElementById('modal-project-verify');
       const modalVisitBtn = document.getElementById('modal-visit-btn');
 
+      let lastFocusedBeforeModal = null;
+      let previousBodyOverflow = '';
+
+      function getModalFocusableElements() {
+        if (!modalWindow) return [];
+        return Array.from(
+          modalWindow.querySelectorAll('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])')
+        ).filter((el) => el.offsetParent !== null);
+      }
+
       function openProjectModal(project) {
         if (!modal) return;
+        lastFocusedBeforeModal = document.activeElement;
         modalUrlBar.textContent = project.url;
         modalExternalTop.href = project.url;
 
@@ -1716,25 +1774,39 @@
         if (modalVerify) modalVerify.textContent = `${project.domain} • ${project.verification || 'Verified Platform'}`;
         modalVisitBtn.href = project.url;
 
-        modalIframe.classList.remove('opacity-100');
-        modalIframe.classList.add('opacity-0');
-        modalIframe.src = project.url;
+        modalIframe.classList.remove('opacity-100', 'pointer-events-auto');
+        modalIframe.classList.add('opacity-0', 'pointer-events-none');
+        if (project.embeddable === false) {
+          modalIframe.src = 'about:blank';
+        } else {
+          modalIframe.src = project.url;
+        }
 
+        previousBodyOverflow = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
         modal.classList.add('is-open');
+        requestAnimationFrame(() => {
+          if (modalCloseBtn) modalCloseBtn.focus({ preventScroll: true });
+        });
       }
 
       function closeProjectModal() {
         if (!modal) return;
         modal.classList.remove('is-open');
+        document.body.style.overflow = previousBodyOverflow;
         setTimeout(() => {
           modalIframe.src = 'about:blank';
         }, 320);
+        if (lastFocusedBeforeModal && typeof lastFocusedBeforeModal.focus === 'function') {
+          lastFocusedBeforeModal.focus({ preventScroll: true });
+          lastFocusedBeforeModal = null;
+        }
       }
 
       modalIframe.addEventListener('load', () => {
         if (modalIframe.src && modalIframe.src !== 'about:blank') {
-          modalIframe.classList.remove('opacity-0');
-          modalIframe.classList.add('opacity-100');
+          modalIframe.classList.remove('opacity-0', 'pointer-events-none');
+          modalIframe.classList.add('opacity-100', 'pointer-events-auto');
         }
       });
 
@@ -1745,8 +1817,23 @@
         }
       });
       window.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && modal.classList.contains('is-open')) {
+        if (!modal.classList.contains('is-open')) return;
+        if (e.key === 'Escape') {
           closeProjectModal();
+          return;
+        }
+        if (e.key === 'Tab') {
+          const focusables = getModalFocusableElements();
+          if (focusables.length === 0) return;
+          const first = focusables[0];
+          const last = focusables[focusables.length - 1];
+          if (e.shiftKey && document.activeElement === first) {
+            e.preventDefault();
+            last.focus();
+          } else if (!e.shiftKey && document.activeElement === last) {
+            e.preventDefault();
+            first.focus();
+          }
         }
       });
 
@@ -1838,14 +1925,23 @@
       sections.forEach((s) => observer.observe(s));
 
       const heroCard = document.getElementById('hero-card');
-      window.addEventListener('scroll', () => {
-        const y = window.scrollY;
-        if (y < window.innerHeight && heroCard) {
-          const p = y / window.innerHeight;
-          heroCard.style.transform = `translateY(${y * 0.1}px) scale(${1 - p * 0.025})`;
-          heroCard.style.opacity = Math.max(1 - p * 1.1, 0);
-        }
-      }, { passive: true });
+      const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (heroCard && !prefersReducedMotion) {
+        let heroTicking = false;
+        window.addEventListener('scroll', () => {
+          if (heroTicking) return;
+          heroTicking = true;
+          requestAnimationFrame(() => {
+            heroTicking = false;
+            const y = window.scrollY;
+            if (y < window.innerHeight) {
+              const p = y / window.innerHeight;
+              heroCard.style.transform = `translateY(${y * 0.1}px) scale(${1 - p * 0.025})`;
+              heroCard.style.opacity = Math.max(1 - p * 1.1, 0);
+            }
+          });
+        }, { passive: true });
+      }
     })();
 
     /**
@@ -1857,20 +1953,27 @@
       if (!btn || !toast) return;
 
       let hideTimer = null;
-      btn.addEventListener('click', () => {
+      btn.addEventListener('click', async () => {
         const email = 'ishaan@dalvigroup.co.in';
-        const textarea = document.createElement('textarea');
-        textarea.value = email;
-        textarea.style.position = 'fixed';
-        textarea.style.opacity = '0';
-        document.body.appendChild(textarea);
-        textarea.select();
-        try {
-          document.execCommand('copy');
-        } catch (err) {
-          // Silent fallback
+        let copied = false;
+        if (navigator.clipboard && window.isSecureContext) {
+          try {
+            await navigator.clipboard.writeText(email);
+            copied = true;
+          } catch (_) {}
         }
-        document.body.removeChild(textarea);
+        if (!copied) {
+          const textarea = document.createElement('textarea');
+          textarea.value = email;
+          textarea.style.position = 'fixed';
+          textarea.style.opacity = '0';
+          document.body.appendChild(textarea);
+          textarea.select();
+          try {
+            document.execCommand('copy');
+          } catch (_) {}
+          document.body.removeChild(textarea);
+        }
 
         toast.classList.remove('opacity-0', 'translate-y-2');
         toast.classList.add('opacity-100', 'translate-y-0');

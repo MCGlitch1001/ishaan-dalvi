@@ -4,14 +4,22 @@
   <title>Ishaan Dalvi — Software Developer • Pune, India</title>
   <meta name="description" content="Official portfolio and entity verification for Ishaan Dalvi, a software developer based in Pune, India at Dalvi Consultancy. Creator of Orivaani, RTO Calculator, and Linca." />
   <meta name="author" content="Ishaan Dalvi" />
-  <link rel="canonical" href="https://ishaan.dalvigroup.co.in" />
+  <link rel="canonical" href="https://ishaan.dalvigroup.co.in/" />
   <link rel="alternate" type="text/markdown" href="/llms.txt" title="LLM and Agent Context" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23050608'/%3E%3Cpath d='M10 9h3v14h-3V9zm7 0h4.5c3 0 5 2 5 5v4c0 3-2 5-5 5H17V9zm3 2.8v8.4h1.4c1.4 0 2.2-.8 2.2-2.4v-3.6c0-1.6-.8-2.4-2.2-2.4H20z' fill='%2306b6d4'/%3E%3C/svg%3E" />
 
   <!-- OpenGraph & Social Entity Metadata -->
+  <meta property="og:site_name" content="Ishaan Dalvi" />
+  <meta property="og:locale" content="en_IN" />
   <meta property="og:title" content="Ishaan Dalvi — Software Developer • Pune, India" />
   <meta property="og:description" content="Portfolio of Ishaan Dalvi (Dalvi Consultancy). Builder of Orivaani, RTO Calculator, Linca; steward of a 14,000 sq. ft. organic food forest in Pune." />
-  <meta property="og:url" content="https://ishaan.dalvigroup.co.in" />
+  <meta property="og:url" content="https://ishaan.dalvigroup.co.in/" />
   <meta property="og:type" content="profile" />
+
+  <!-- Twitter Card Metadata -->
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="Ishaan Dalvi — Software Developer • Pune, India" />
+  <meta name="twitter:description" content="Portfolio of Ishaan Dalvi (Dalvi Consultancy). Builder of Orivaani, RTO Calculator, Linca; steward of a 14,000 sq. ft. organic food forest in Pune." />
 
   <!-- JSON-LD Entity Verification Schema (Generative Engine Optimization - GEO) -->
   <script type="application/ld+json">
@@ -33,6 +41,7 @@
         "sameAs": [
           "https://github.com/MCGlitch1001",
           "https://instagram.com/MCGlitch1001",
+          "https://huggingface.co/MCGlitch1001",
           "https://www.dalvigroup.co.in"
         ],
         "homeLocation": {
@@ -193,13 +202,15 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="dns-prefetch" href="https://cdnjs.cloudflare.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"></noscript>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     :root {
       --bg-obsidian: #050608;
       --cyan-primary: #06b6d4;
-      --glass-bg: rgba(11, 15, 22, 0.56);
+      --glass-bg: rgba(8, 12, 18, 0.86);
       --glass-border: rgba(255, 255, 255, 0.14);
       --glass-top-edge: rgba(186, 230, 253, 0.32);
       --text-primary: #F5F7FA;
@@ -234,17 +245,27 @@
     }
 
     html {
-      scroll-behavior: smooth;
       background-color: var(--bg-obsidian);
       color: var(--text-primary);
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
       -webkit-font-smoothing: antialiased;
     }
 
+    @media (prefers-reduced-motion: no-preference) {
+      html {
+        scroll-behavior: smooth;
+      }
+    }
+
     body {
       background-color: var(--bg-obsidian);
-      overflow-x: hidden;
+      overflow-x: clip;
       margin: 0;
+    }
+
+    :where(a:any-link, button, [role="button"]):focus-visible {
+      outline: 2px solid #22d3ee;
+      outline-offset: 2px;
     }
 
     .font-mono-telemetry {
@@ -427,7 +448,7 @@
       min-height: 54px;
       padding: 11px 20px 12px 13px;
       border-radius: 26px;
-      background: rgba(11, 15, 22, 0.64);
+      background: rgba(9, 13, 20, 0.86);
       backdrop-filter: blur(24px) saturate(180%);
       -webkit-backdrop-filter: blur(24px) saturate(180%);
       border: 1px solid rgba(255, 255, 255, 0.14);
@@ -602,7 +623,7 @@
       position: relative;
       z-index: 12;
       touch-action: pan-y;
-      will-change: width, height, border-radius, transform, opacity;
+      will-change: transform, opacity;
     }
 
     /* Organic Soil / Dirt Descent & Pitch-Black Cavern Veil (Garden -> Dirt -> Black -> Garage Lights) */
@@ -719,6 +740,12 @@
       border-bottom: 1px solid rgba(255, 255, 255, 0.06);
     }
 
+    @media (max-width: 767px) {
+      .garage-section {
+        min-height: 0;
+      }
+    }
+
     /* Smooth gradient bridge dissolving the 3D garage bottom edge into the footer */
     .garage-footer-bridge {
       position: relative;
@@ -779,7 +806,7 @@
       transition:
         opacity 0.45s ease,
         filter 0.25s ease;
-      will-change: left, top, width, height, opacity;
+      will-change: opacity;
     }
 
     .garage-dirtshack-wallpaper.is-ready {
@@ -890,7 +917,7 @@
     }
 
     .hotspot-pill-btn {
-      min-height: 38px;
+      min-height: 40px;
       padding: 8px 16px;
       border-radius: 9999px;
       background: rgba(10, 14, 22, 0.74);

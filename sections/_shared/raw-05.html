@@ -1,7 +1,7 @@
 
 
   <!-- Custom Toast Notification for Clipboard Action -->
-  <div id="toast-message" class="vision-glass-compact fixed bottom-6 right-6 z-50 px-4 py-2.5 rounded-full text-[12.5px] text-[#F5F7FA] opacity-0 translate-y-2 pointer-events-none transition-all duration-300">
+  <div id="toast-message" role="status" aria-live="polite" class="vision-glass-compact fixed bottom-6 right-6 z-50 px-4 py-2.5 rounded-full text-[12.5px] text-[#F5F7FA] opacity-0 translate-y-2 pointer-events-none transition-all duration-300">
     Copied ishaan@dalvigroup.co.in
   </div>
 
@@ -176,7 +176,7 @@
         ctx.fillStyle = '#050608';
         ctx.fillRect(0, 0, width, height);
 
-        ctx.fillStyle = '#06b6d4';
+        ctx.fillStyle = 'rgba(6, 182, 212, 0.44)';
         drawHalftoneBand(topDots, time, scrollRatio);
         drawHalftoneBand(bottomDots, time, scrollRatio);
       }
@@ -191,16 +191,18 @@
       function bindUploadSlot(slot, input, placeholder, altText) {
         if (!slot || !input) return;
 
+        let activeObjectUrl = null;
         function applyFile(file) {
           if (!file || !file.type.startsWith('image/')) return;
-          const url = URL.createObjectURL(file);
+          if (activeObjectUrl) URL.revokeObjectURL(activeObjectUrl);
+          activeObjectUrl = URL.createObjectURL(file);
           let img = slot.querySelector('img');
           if (!img) {
             img = document.createElement('img');
             img.alt = altText;
             slot.appendChild(img);
           }
-          img.src = url;
+          img.src = activeObjectUrl;
           if (placeholder) placeholder.style.display = 'none';
         }
 
@@ -216,8 +218,15 @@
 
         slot.addEventListener('click', () => input.click());
         slot.addEventListener('keydown', (e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
+          if (e.key === 'Enter') {
             e.preventDefault();
+            input.click();
+          } else if (e.key === ' ') {
+            e.preventDefault();
+          }
+        });
+        slot.addEventListener('keyup', (e) => {
+          if (e.key === ' ') {
             input.click();
           }
         });
@@ -270,6 +279,7 @@
           role: 'Lead Developer • Built by Ishaan',
           domain: 'orivaani.dalvigroup.co.in',
           url: 'https://orivaani.dalvigroup.co.in',
+          useFallbackIcon: true,
           techStack: 'React • Vite • Web Audio API • Tailwind CSS',
           verification: 'Official Dalvi Group Subdomain Proof',
           description: 'Voice-first oral memoir web platform that records family elders’ spoken stories, transcribes audio, and compiles memories into printed keepsake books.',
@@ -281,6 +291,7 @@
           role: 'Lead Developer • Built by Ishaan',
           domain: 'rtocalc.dalvigroup.co.in',
           url: 'https://rtocalc.dalvigroup.co.in',
+          useFallbackIcon: true,
           techStack: 'JavaScript (ES6+) • Tailwind CSS • jsPDF (Client-Side)',
           verification: 'Official Dalvi Group Subdomain Proof',
           description: 'High-speed Maharashtra and BH-series vehicle tax, road tax, and re-registration penalty calculator with instant offline computation and downloadable PDF reports.',
@@ -292,6 +303,8 @@
           role: 'Lead Developer • Built by Ishaan',
           domain: 'linca.dalvigroup.co.in',
           url: 'https://linca.dalvigroup.co.in',
+          useFallbackIcon: true,
+          embeddable: false,
           techStack: 'JavaScript • Edge Routing • Tailwind CSS',
           verification: 'Official Dalvi Group Subdomain Proof',
           description: 'Low-latency digital link routing and smart workflow redirection hub engineered under Dalvi Group for clutter-free URL sharing.',
@@ -306,6 +319,7 @@
           role: 'Collaborator • Web Architecture',
           domain: 'dirtshack.in',
           url: 'https://dirtshack.in',
+          embeddable: false,
           techStack: 'HTML5 • CSS3 • JavaScript • Commerce Integration',
           verification: 'Production Commerce Deployment',
           description: 'Pune-born off-road dirt biking gear, custom Kawasaki KLX 230 performance parts, and trail rider commerce platform. Built website frontend and catalog structure.',
@@ -339,6 +353,7 @@
           role: 'Collaborator • Web Architecture',
           domain: 'pdlc.dalvigroup.co.in',
           url: 'https://pdlc.dalvigroup.co.in/',
+          useFallbackIcon: true,
           techStack: 'HTML5 • Tailwind CSS • Web Standards',
           verification: 'Official Dalvi Group Subdomain Proof',
           description: 'PDLC smart glass and switchable privacy film solutions platform managed under Dalvi Group for architectural and corporate installations.',
@@ -349,6 +364,11 @@
       function createRealLogoNode(project, sizeClass = 'w-6 h-6') {
         const wrap = document.createElement('span');
         wrap.className = 'w-full h-full flex items-center justify-center relative text-cyan-300';
+
+        if (project.useFallbackIcon) {
+          wrap.innerHTML = project.fallbackSvg;
+          return wrap;
+        }
 
         const img = document.createElement('img');
         img.src = `https://www.google.com/s2/favicons?domain=${encodeURIComponent(project.domain)}&sz=128`;
@@ -388,8 +408,19 @@
       const modalVerify = document.getElementById('modal-project-verify');
       const modalVisitBtn = document.getElementById('modal-visit-btn');
 
+      let lastFocusedBeforeModal = null;
+      let previousBodyOverflow = '';
+
+      function getModalFocusableElements() {
+        if (!modalWindow) return [];
+        return Array.from(
+          modalWindow.querySelectorAll('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])')
+        ).filter((el) => el.offsetParent !== null);
+      }
+
       function openProjectModal(project) {
         if (!modal) return;
+        lastFocusedBeforeModal = document.activeElement;
         modalUrlBar.textContent = project.url;
         modalExternalTop.href = project.url;
 
@@ -409,25 +440,39 @@
         if (modalVerify) modalVerify.textContent = `${project.domain} • ${project.verification || 'Verified Platform'}`;
         modalVisitBtn.href = project.url;
 
-        modalIframe.classList.remove('opacity-100');
-        modalIframe.classList.add('opacity-0');
-        modalIframe.src = project.url;
+        modalIframe.classList.remove('opacity-100', 'pointer-events-auto');
+        modalIframe.classList.add('opacity-0', 'pointer-events-none');
+        if (project.embeddable === false) {
+          modalIframe.src = 'about:blank';
+        } else {
+          modalIframe.src = project.url;
+        }
 
+        previousBodyOverflow = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
         modal.classList.add('is-open');
+        requestAnimationFrame(() => {
+          if (modalCloseBtn) modalCloseBtn.focus({ preventScroll: true });
+        });
       }
 
       function closeProjectModal() {
         if (!modal) return;
         modal.classList.remove('is-open');
+        document.body.style.overflow = previousBodyOverflow;
         setTimeout(() => {
           modalIframe.src = 'about:blank';
         }, 320);
+        if (lastFocusedBeforeModal && typeof lastFocusedBeforeModal.focus === 'function') {
+          lastFocusedBeforeModal.focus({ preventScroll: true });
+          lastFocusedBeforeModal = null;
+        }
       }
 
       modalIframe.addEventListener('load', () => {
         if (modalIframe.src && modalIframe.src !== 'about:blank') {
-          modalIframe.classList.remove('opacity-0');
-          modalIframe.classList.add('opacity-100');
+          modalIframe.classList.remove('opacity-0', 'pointer-events-none');
+          modalIframe.classList.add('opacity-100', 'pointer-events-auto');
         }
       });
 
@@ -438,8 +483,23 @@
         }
       });
       window.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && modal.classList.contains('is-open')) {
+        if (!modal.classList.contains('is-open')) return;
+        if (e.key === 'Escape') {
           closeProjectModal();
+          return;
+        }
+        if (e.key === 'Tab') {
+          const focusables = getModalFocusableElements();
+          if (focusables.length === 0) return;
+          const first = focusables[0];
+          const last = focusables[focusables.length - 1];
+          if (e.shiftKey && document.activeElement === first) {
+            e.preventDefault();
+            last.focus();
+          } else if (!e.shiftKey && document.activeElement === last) {
+            e.preventDefault();
+            first.focus();
+          }
         }
       });
 
@@ -531,14 +591,23 @@
       sections.forEach((s) => observer.observe(s));
 
       const heroCard = document.getElementById('hero-card');
-      window.addEventListener('scroll', () => {
-        const y = window.scrollY;
-        if (y < window.innerHeight && heroCard) {
-          const p = y / window.innerHeight;
-          heroCard.style.transform = `translateY(${y * 0.1}px) scale(${1 - p * 0.025})`;
-          heroCard.style.opacity = Math.max(1 - p * 1.1, 0);
-        }
-      }, { passive: true });
+      const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (heroCard && !prefersReducedMotion) {
+        let heroTicking = false;
+        window.addEventListener('scroll', () => {
+          if (heroTicking) return;
+          heroTicking = true;
+          requestAnimationFrame(() => {
+            heroTicking = false;
+            const y = window.scrollY;
+            if (y < window.innerHeight) {
+              const p = y / window.innerHeight;
+              heroCard.style.transform = `translateY(${y * 0.1}px) scale(${1 - p * 0.025})`;
+              heroCard.style.opacity = Math.max(1 - p * 1.1, 0);
+            }
+          });
+        }, { passive: true });
+      }
     })();
 
     /**
@@ -550,20 +619,27 @@
       if (!btn || !toast) return;
 
       let hideTimer = null;
-      btn.addEventListener('click', () => {
+      btn.addEventListener('click', async () => {
         const email = 'ishaan@dalvigroup.co.in';
-        const textarea = document.createElement('textarea');
-        textarea.value = email;
-        textarea.style.position = 'fixed';
-        textarea.style.opacity = '0';
-        document.body.appendChild(textarea);
-        textarea.select();
-        try {
-          document.execCommand('copy');
-        } catch (err) {
-          // Silent fallback
+        let copied = false;
+        if (navigator.clipboard && window.isSecureContext) {
+          try {
+            await navigator.clipboard.writeText(email);
+            copied = true;
+          } catch (_) {}
         }
-        document.body.removeChild(textarea);
+        if (!copied) {
+          const textarea = document.createElement('textarea');
+          textarea.value = email;
+          textarea.style.position = 'fixed';
+          textarea.style.opacity = '0';
+          document.body.appendChild(textarea);
+          textarea.select();
+          try {
+            document.execCommand('copy');
+          } catch (_) {}
+          document.body.removeChild(textarea);
+        }
 
         toast.classList.remove('opacity-0', 'translate-y-2');
         toast.classList.add('opacity-100', 'translate-y-0');
