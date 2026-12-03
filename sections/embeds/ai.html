@@ -1,0 +1,1153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Organic AI — 16:9 Interactive 3D Showcase Pane</title>
+
+  <!-- Typography: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            basalt: {
+              950: '#090c0a',
+              900: '#101512',
+              850: '#161e19',
+              800: '#1d2721',
+            },
+            moss: {
+              400: '#4ade80',
+              500: '#2ea867',
+            },
+            loam: {
+              300: '#ebd09a',
+              400: '#d4ab6a',
+            },
+            mineral: {
+              300: '#85d6de',
+              400: '#4da3ad',
+            },
+            stone: {
+              50: '#f5f4f0',
+              200: '#dad8d0',
+              400: '#989a93',
+              500: '#71756e',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Three.js r128 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <style>
+    body {
+      background-color: #090c0a;
+      color: #f5f4f0;
+      font-family: 'Inter', system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      margin: 0;
+    }
+
+    /* 16:9 Exhibit Pane Container */
+    .organic-ai-pane {
+      aspect-ratio: 16 / 9;
+      background: radial-gradient(circle at 38% 45%, rgba(36, 62, 46, 0.45) 0%, rgba(11, 15, 13, 0.98) 72%);
+    }
+
+    /* On narrow mobile screens, allow vertical room so nothing cramps */
+    @media (max-width: 767px) {
+      .organic-ai-pane {
+        aspect-ratio: auto;
+        min-height: 620px;
+      }
+    }
+
+    #voxel-stage {
+      cursor: default;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    #voxel-stage.is-hovering {
+      cursor: pointer;
+    }
+
+    #voxel-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .panel-animate {
+      animation: fadeSlide 0.25s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Custom subtle scrollbar for compact inspector on shorter 16:9 heights */
+    .inspector-scroll::-webkit-scrollbar {
+      width: 4px;
+    }
+    .inspector-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .inspector-scroll::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.14);
+      border-radius: 9999px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .panel-animate {
+        animation: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen w-full flex items-center justify-center p-3 sm:p-6 bg-basalt-950">
+
+  <!-- =====================================================================
+       SIMPLIFIED 16:9 ORGANIC AI INTERACTIVE PANE
+       Fixed front-facing 3D voxel showcase + Meet Organic AI + Side Info Bar
+       ===================================================================== -->
+  <section
+    id="organic-ai-pane"
+    aria-label="Organic AI Interactive 3D Showcase"
+    class="organic-ai-pane relative w-full max-w-[1280px] rounded-2xl border border-white/[0.09] overflow-hidden shadow-2xl shadow-black/60 flex flex-col md:block"
+  >
+    <!-- FULL-BLEED 3D VOXEL VIEWPORT (FIXED FRONT ANGLE) -->
+    <div id="voxel-stage" class="relative w-full h-[360px] md:h-full md:absolute md:inset-0">
+      <canvas id="voxel-canvas" aria-label="Interactive 3D voxel model of Organic AI: a computer in an organic field bound by system prompt chains with mechanical RAG and MCP arms"></canvas>
+
+      <!-- WebGL Fallback -->
+      <div id="webgl-fallback" class="hidden absolute inset-0 flex flex-col items-center justify-center p-6 text-center bg-basalt-900">
+        <p class="font-mono text-xs uppercase tracking-widest text-moss-400 mb-1">3D Viewport Unavailable</p>
+        <p class="text-xs text-stone-400 max-w-xs">WebGL is disabled. Use the sidebar tabs to explore Organic AI.</p>
+      </div>
+    </div>
+
+    <!-- TOP-LEFT TITLE -->
+    <div class="pointer-events-none absolute top-4 left-4 sm:top-5 sm:left-6 z-20">
+      <h2 class="text-xl sm:text-2xl font-semibold tracking-tight text-stone-50 drop-shadow">
+        Meet Organic AI.
+      </h2>
+    </div>
+
+    <!-- RIGHT-SIDE INFO BAR -->
+    <aside
+      id="inspector-drawer"
+      class="relative md:absolute md:right-4 md:top-4 md:bottom-4 z-30 w-full md:w-[330px] lg:w-[355px] flex flex-col rounded-none md:rounded-xl bg-basalt-950/90 border-t md:border border-white/[0.09] backdrop-blur-md overflow-hidden"
+    >
+      <!-- Component Selector Tabs -->
+      <div class="flex items-center gap-1 p-2 border-b border-white/[0.07] bg-basalt-950/80" role="tablist" aria-label="Select Organic AI Component">
+        <button type="button" role="tab" data-select-component="core" aria-selected="true" class="tab-pill flex-1 py-1.5 rounded-lg font-mono text-[11px] transition-colors bg-basalt-800 text-moss-400 border border-moss-400/40">
+          01 Core
+        </button>
+        <button type="button" role="tab" data-select-component="prompt" aria-selected="false" class="tab-pill flex-1 py-1.5 rounded-lg font-mono text-[11px] transition-colors text-stone-400 hover:text-stone-100 border border-transparent">
+          02 Chains
+        </button>
+        <button type="button" role="tab" data-select-component="rag" aria-selected="false" class="tab-pill flex-1 py-1.5 rounded-lg font-mono text-[11px] transition-colors text-stone-400 hover:text-stone-100 border border-transparent">
+          03 Arms
+        </button>
+      </div>
+
+      <!-- Dynamic Info Body -->
+      <div id="inspector-body" class="inspector-scroll flex-1 overflow-y-auto p-4 sm:p-5">
+        <!-- Populated by JS -->
+      </div>
+
+      <!-- Minimal Footer Link to Hugging Face -->
+      <div class="px-4 py-3 border-t border-white/[0.07] bg-basalt-950/70 flex items-center justify-between gap-2">
+        <span class="font-mono text-[10px] text-stone-400 truncate">Gemma 4 • 12B</span>
+        <a
+          href="https://huggingface.co/MCGlitch1001/organic-ai-gemma4-12b"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex items-center gap-1 font-mono text-[11px] font-medium text-moss-400 hover:text-moss-500 transition-colors"
+        >
+          <span>Hugging Face</span>
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="7" y1="17" x2="17" y2="7"/>
+            <polyline points="7 7 17 7 17 17"/>
+          </svg>
+        </a>
+      </div>
+    </aside>
+  </section>
+
+  <!-- =====================================================================
+       THREE.JS R128 VOXEL ENGINE (OPTIMIZED FIXED FRONT VIEW)
+       ===================================================================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      /* -------------------------------------------------------------------
+         1. ARCHITECTURAL DATA FOR THE 3 INTERACTIVE COMPONENTS
+         ------------------------------------------------------------------- */
+      const COMPONENTS = {
+        core: {
+          id: 'core',
+          index: '01',
+          badge: 'THE CORE • AI MODEL',
+          title: 'Gemma 4 12B Core',
+          metaphor: 'The voxel computer planted at the heart of the organic field.',
+          accentText: 'text-moss-400',
+          accentBorder: 'border-moss-400/50',
+          accentBg: 'bg-moss-400/10',
+          purpose:
+            'The central reasoning engine powering Organic AI—processing agricultural queries and synthesizing sustainable farming guidance.',
+          howItWorks:
+            'Built on Gemma 4 (12B), it combines natural language reasoning with domain-specific agricultural framing and retrieved context.',
+          specs: [
+            { k: 'Base Model', v: 'Gemma 4 12B' },
+            { k: 'Domain', v: 'Organic Farming & Soil' }
+          ]
+        },
+        prompt: {
+          id: 'prompt',
+          index: '02',
+          badge: 'SYSTEM PROMPT',
+          title: 'Binding Prompt Chains',
+          metaphor: 'Forged voxel chains anchoring the computer firmly into the soil.',
+          accentText: 'text-loam-400',
+          accentBorder: 'border-loam-400/50',
+          accentBg: 'bg-loam-400/10',
+          purpose:
+            'Locks the AI into organic-first agricultural thinking—preventing generic chatbot drift or synthetic-chemical shortcuts.',
+          howItWorks:
+            'A custom system prompt wraps every request with strict agronomic rules: soil microbiome health, composting, and natural crop management.',
+          specs: [
+            { k: 'Layer', v: 'Custom System Prompt' },
+            { k: 'Effect', v: 'Domain Alignment' }
+          ]
+        },
+        rag: {
+          id: 'rag',
+          index: '03',
+          badge: 'RAG + MCP',
+          title: 'Mechanical Tool Arms',
+          metaphor: 'Articulated mechanical arms reaching out to grab external knowledge and tools.',
+          accentText: 'text-mineral-400',
+          accentBorder: 'border-mineral-400/50',
+          accentBg: 'bg-mineral-400/10',
+          purpose:
+            'Gives the anchored computer hands to reach beyond static weights—fetching agricultural references and invoking external tools.',
+          howItWorks:
+            'Custom RAG pipelines retrieve relevant farming knowledge into context, while Model Context Protocol (MCP) connects external tools.',
+          specs: [
+            { k: 'Retrieval', v: 'Custom RAG Pipeline' },
+            { k: 'Protocol', v: 'Model Context Protocol' }
+          ]
+        }
+      };
+
+      /* -------------------------------------------------------------------
+         2. APPLICATION STATE
+         ------------------------------------------------------------------- */
+      const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const state = {
+        activeId: 'core',
+        hoveredId: null,
+        motionEnabled: !prefersReducedMotion
+      };
+
+      /* -------------------------------------------------------------------
+         3. SIDEBAR UI UPDATES
+         ------------------------------------------------------------------- */
+      const inspectorBody = document.getElementById('inspector-body');
+      const tabPills = document.querySelectorAll('.tab-pill');
+
+      function renderInspector(id) {
+        const d = COMPONENTS[id];
+        if (!d) return;
+
+        tabPills.forEach((btn) => {
+          const match = btn.dataset.selectComponent === id;
+          const c = COMPONENTS[btn.dataset.selectComponent];
+          btn.setAttribute('aria-selected', String(match));
+          btn.className = match
+            ? `tab-pill flex-1 py-1.5 rounded-lg font-mono text-[11px] transition-colors bg-basalt-800 ${c.accentText} border ${c.accentBorder}`
+            : 'tab-pill flex-1 py-1.5 rounded-lg font-mono text-[11px] transition-colors text-stone-400 hover:text-stone-100 border border-transparent';
+        });
+
+        const specsHtml = d.specs
+          .map(
+            (s) => `
+            <div class="flex items-baseline justify-between gap-2 py-1.5 border-b border-white/[0.06] last:border-b-0">
+              <span class="font-mono text-[10px] uppercase tracking-wider text-stone-500">${s.k}</span>
+              <span class="font-mono text-[11px] text-stone-200 text-right">${s.v}</span>
+            </div>
+          `
+          )
+          .join('');
+
+        inspectorBody.innerHTML = `
+          <div class="panel-animate space-y-3.5">
+            <div class="space-y-1">
+              <span class="inline-block font-mono text-[10px] font-semibold tracking-widest uppercase px-2 py-0.5 rounded ${d.accentBg} ${d.accentText} border ${d.accentBorder}">
+                ${d.index} • ${d.badge}
+              </span>
+              <h3 class="text-lg font-semibold tracking-tight text-stone-50 pt-0.5">
+                ${d.title}
+              </h3>
+              <p class="text-xs italic text-stone-400">
+                ${d.metaphor}
+              </p>
+            </div>
+
+            <div class="space-y-2.5 text-xs sm:text-[13px] leading-relaxed">
+              <div>
+                <div class="font-mono text-[10px] uppercase tracking-wider text-stone-500 mb-0.5">Purpose</div>
+                <p class="text-stone-300">${d.purpose}</p>
+              </div>
+              <div>
+                <div class="font-mono text-[10px] uppercase tracking-wider text-stone-500 mb-0.5">How It Works</div>
+                <p class="text-stone-300">${d.howItWorks}</p>
+              </div>
+            </div>
+
+            <div class="rounded-lg bg-basalt-900/80 border border-white/[0.07] px-3 py-1.5">
+              ${specsHtml}
+            </div>
+
+            <p class="font-mono text-[10px] text-stone-500 pt-1">
+              Click any part of the 3D model to inspect.
+            </p>
+          </div>
+        `;
+      }
+
+      function selectComponent(id) {
+        if (!COMPONENTS[id]) return;
+        state.activeId = id;
+        renderInspector(id);
+      }
+
+      /* -------------------------------------------------------------------
+         4. THREE.JS R128 VOXEL BUILDER (FRONT-OPTIMIZED)
+         ------------------------------------------------------------------- */
+      let scene, camera, renderer, raycaster, clock;
+      let worldGroup, computerGroup, chainsGroup, armsGroup, fieldGroup;
+      let interactiveMeshes = [];
+      let compMaterials = { core: [], prompt: [], rag: [] };
+      let animatedArms = [];
+      let chainPulses = [];
+      let screenCursorMesh = null;
+      let fieldCrops = [];
+
+      const stageEl = document.getElementById('voxel-stage');
+      const canvasEl = document.getElementById('voxel-canvas');
+
+      function vox(parent, x, y, z, w, h, d, mat, compId = null) {
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+        mesh.position.set(x, y, z);
+        if (compId) {
+          mesh.userData.componentId = compId;
+          interactiveMeshes.push(mesh);
+        }
+        parent.add(mesh);
+        return mesh;
+      }
+
+      function createSeededRng(seed) {
+        let s = seed >>> 0;
+        return function () {
+          s = (s * 1664525 + 1013904223) >>> 0;
+          return s / 4294967296;
+        };
+      }
+
+      /**
+       * Helper to batch many 3D voxel blocks into a single high-performance InstancedMesh
+       */
+      function addInstancedVoxels(parent, items, material) {
+        if (!items.length) return null;
+        const geo = new THREE.BoxGeometry(1, 1, 1);
+        const inst = new THREE.InstancedMesh(geo, material, items.length);
+        const dummy = new THREE.Object3D();
+        const color = new THREE.Color();
+
+        items.forEach((it, idx) => {
+          dummy.position.set(it.x, it.y, it.z);
+          dummy.scale.set(it.w, it.h, it.d);
+          dummy.updateMatrix();
+          inst.setMatrixAt(idx, dummy.matrix);
+          if (it.c !== undefined) {
+            color.setHex(it.c);
+            inst.setColorAt(idx, color);
+          }
+        });
+
+        inst.instanceMatrix.needsUpdate = true;
+        if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
+        parent.add(inst);
+        return inst;
+      }
+
+      /**
+       * Builds a crisp, untextured 3D voxel diorama (MagicaVoxel aesthetic):
+       *  A. True 3D Voxel Field (instanced grass blocks, stepped soil strata, 3D furrows, tufts & pebbles)
+       *  B. Center Voxel Computer (3D bezel, vents, individual keycaps, recessed screen)
+       *  C. System Prompt Chains (3D forged voxel links + ground stakes + top clamp)
+       *  D. 4 Articulated Doc Ock Arms (3D segmented metallic collars + claws)
+       */
+      function buildDiorama() {
+        worldGroup = new THREE.Group();
+        scene.add(worldGroup);
+
+        const rand = createSeededRng(4207);
+
+        /* --- CLEAN SOLID 3D VOXEL MATERIALS (NO 2D TEXTURES) --- */
+        const matVoxelMatte = new THREE.MeshStandardMaterial({
+          color: 0xffffff,
+          roughness: 0.88,
+          metalness: 0.04
+        });
+        const matSprout = new THREE.MeshStandardMaterial({ color: 0x52c468, roughness: 0.72 });
+        const matWheat = new THREE.MeshStandardMaterial({ color: 0xe0be67, roughness: 0.76 });
+
+        // 01: Computer Core
+        const matPcBody = new THREE.MeshStandardMaterial({ color: 0x222a25, roughness: 0.58, metalness: 0.22 });
+        const matPcBezel = new THREE.MeshStandardMaterial({ color: 0x35423b, roughness: 0.48, metalness: 0.25 });
+        const matPcVent = new THREE.MeshStandardMaterial({ color: 0x131815, roughness: 0.8, metalness: 0.1 });
+        const matPcKeys = new THREE.MeshStandardMaterial({ color: 0x4b5c53, roughness: 0.6, metalness: 0.14 });
+        const matScreenBg = new THREE.MeshStandardMaterial({
+          color: 0x092415,
+          emissive: 0x0b3a20,
+          emissiveIntensity: 0.85,
+          roughness: 0.22
+        });
+        const matScreenGlow = new THREE.MeshStandardMaterial({
+          color: 0x4ade80,
+          emissive: 0x28c76f,
+          emissiveIntensity: 1.15,
+          roughness: 0.2
+        });
+        compMaterials.core.push(matPcBody, matPcBezel, matScreenBg, matScreenGlow);
+
+        // 02: System Prompt Chains
+        const matChainMetal = new THREE.MeshStandardMaterial({
+          color: 0xd4a85d,
+          emissive: 0x573b10,
+          emissiveIntensity: 0.24,
+          roughness: 0.36,
+          metalness: 0.62
+        });
+        const matChainDark = new THREE.MeshStandardMaterial({
+          color: 0x7d5d2f,
+          emissive: 0x2b1d08,
+          emissiveIntensity: 0.14,
+          roughness: 0.52,
+          metalness: 0.48
+        });
+        const matChainGlow = new THREE.MeshStandardMaterial({
+          color: 0xf7db9e,
+          emissive: 0xd4ab6a,
+          emissiveIntensity: 0.9,
+          roughness: 0.22
+        });
+        compMaterials.prompt.push(matChainMetal, matChainDark, matChainGlow);
+
+        // 03: Doc Ock Arms (RAG + MCP)
+        const matArmSteel = new THREE.MeshStandardMaterial({
+          color: 0x2c393f,
+          emissive: 0x0d1b20,
+          emissiveIntensity: 0.18,
+          roughness: 0.38,
+          metalness: 0.68
+        });
+        const matArmPlate = new THREE.MeshStandardMaterial({
+          color: 0x4b9aa4,
+          emissive: 0x1b525a,
+          emissiveIntensity: 0.32,
+          roughness: 0.34,
+          metalness: 0.45
+        });
+        const matArmGlow = new THREE.MeshStandardMaterial({
+          color: 0x8be2eb,
+          emissive: 0x3bb5c2,
+          emissiveIntensity: 0.95,
+          roughness: 0.2
+        });
+        compMaterials.rag.push(matArmSteel, matArmPlate, matArmGlow);
+
+        /* =========================================================
+           A. TRUE 3D VOXEL ORGANIC FIELD (INSTANCED 3D BLOCKS)
+           ========================================================= */
+        fieldGroup = new THREE.Group();
+        fieldGroup.position.y = -1.45;
+        worldGroup.add(fieldGroup);
+
+        const groundVoxels = [];
+        const grassShades = [0x2a6135, 0x316f3d, 0x387d45, 0x24552e];
+        const soilShades = [0x3d2818, 0x48301d, 0x342113, 0x523722];
+        const pebbleShades = [0x595750, 0x484640, 0x6b675e];
+
+        const tileSize = 0.46;
+        const cols = 16;
+        const rows = 12;
+
+        // 1. 3D Grass Voxel Grid with real per-tile height variation & stepped overhang
+        for (let gx = 0; gx < cols; gx++) {
+          for (let gz = 0; gz < rows; gz++) {
+            // Trim outer corners slightly for a clean sculpted diorama silhouette
+            const isCorner = (gx === 0 || gx === cols - 1) && (gz === 0 || gz === rows - 1);
+            if (isCorner) continue;
+
+            const wx = (gx - (cols - 1) / 2) * tileSize;
+            const wz = (gz - (rows - 1) / 2) * tileSize;
+            const isCenterPad = Math.abs(wx) < 1.35 && Math.abs(wz) < 1.25;
+            const isPlotArea = Math.abs(wx) > 1.75 && Math.abs(wx) < 3.25 && wz > -1.6 && wz < 1.9;
+
+            // Subtle 3D height relief (flat under computer plinth, organic ripples elsewhere)
+            const hJitter = isCenterPad ? 0 : (rand() - 0.5) * 0.08;
+            const topH = 0.22 + hJitter;
+
+            groundVoxels.push({
+              x: wx,
+              y: -0.06 + hJitter * 0.5,
+              z: wz,
+              w: tileSize - 0.015,
+              h: topH,
+              d: tileSize - 0.015,
+              c: grassShades[Math.floor(rand() * grassShades.length)]
+            });
+
+            // Stepped 3D subsoil blocks along the visible front & side cliff edges
+            const isEdge = gx === 0 || gx === cols - 1 || gz === rows - 1 ||
+              ((gx === 1 || gx === cols - 2) && gz === rows - 2);
+            if (isEdge) {
+              const depthStep = 0.48 + (rand() - 0.5) * 0.14;
+              groundVoxels.push({
+                x: wx,
+                y: -0.18 - depthStep * 0.5,
+                z: wz,
+                w: tileSize - 0.015,
+                h: depthStep,
+                d: tileSize - 0.015,
+                c: soilShades[Math.floor(rand() * soilShades.length)]
+              });
+
+              // Protruding 3D pebble/root voxel on the front soil cross-section
+              if (gz === rows - 1 && rand() > 0.62) {
+                groundVoxels.push({
+                  x: wx + (rand() - 0.5) * 0.14,
+                  y: -0.32 - rand() * 0.24,
+                  z: wz + tileSize * 0.5 + 0.02,
+                  w: 0.12 + rand() * 0.08,
+                  h: 0.1,
+                  d: 0.08,
+                  c: pebbleShades[Math.floor(rand() * pebbleShades.length)]
+                });
+              }
+            }
+
+            // Tiny 3D grass tufts & soil pebbles on open meadow tiles
+            if (!isCenterPad && !isPlotArea && rand() > 0.72) {
+              const tuftH = 0.08 + rand() * 0.1;
+              groundVoxels.push({
+                x: wx + (rand() - 0.5) * 0.2,
+                y: 0.05 + hJitter + tuftH * 0.5,
+                z: wz + (rand() - 0.5) * 0.2,
+                w: 0.08,
+                h: tuftH,
+                d: 0.08,
+                c: rand() > 0.35 ? 0x459952 : 0x5bb566
+              });
+            }
+          }
+        }
+
+        // Solid inner soil core beneath the grass grid (keeps underside sealed without extra tiles)
+        groundVoxels.push({ x: 0, y: -0.44, z: -0.1, w: 6.45, h: 0.54, d: 4.65, c: 0x352214 });
+
+        // 2. True 3D Plowed Soil Furrows (raised 3D dirt ridges + clods on left & right flanks)
+        [-2.55, 2.55].forEach((sideX) => {
+          // Dark moist bed base
+          groundVoxels.push({ x: sideX, y: 0.08, z: 0.15, w: 1.48, h: 0.09, d: 3.55, c: 0x321f12 });
+
+          // 3 parallel 3D raised furrow ridges per side
+          [-0.44, 0, 0.44].forEach((rx) => {
+            for (let seg = 0; seg < 7; seg++) {
+              const rz = -1.35 + seg * 0.5;
+              const ridgeH = 0.11 + (rand() - 0.5) * 0.04;
+              groundVoxels.push({
+                x: sideX + rx,
+                y: 0.12 + ridgeH * 0.5,
+                z: rz,
+                w: 0.28,
+                h: ridgeH,
+                d: 0.46,
+                c: soilShades[Math.floor(rand() * soilShades.length)]
+              });
+              // Occasional 3D soil clod sitting on top of the furrow
+              if (rand() > 0.55) {
+                groundVoxels.push({
+                  x: sideX + rx + (rand() - 0.5) * 0.12,
+                  y: 0.15 + ridgeH,
+                  z: rz + (rand() - 0.5) * 0.16,
+                  w: 0.09,
+                  h: 0.07,
+                  d: 0.09,
+                  c: 0x5c3e26
+                });
+              }
+            }
+          });
+        });
+
+        addInstancedVoxels(fieldGroup, groundVoxels, matVoxelMatte);
+
+        // Visible front & mid-ground 3D organic sprouts (left) and wheat stalks (right)
+        const sproutCoords = [
+          [-2.95, 1.35], [-2.12, 0.85], [-2.98, 0.12], [-2.15, -0.65], [-2.55, -1.25]
+        ];
+        sproutCoords.forEach(([x, z], i) => {
+          const cg = new THREE.Group();
+          cg.position.set(x, 0.24, z);
+          fieldGroup.add(cg);
+          vox(cg, 0, 0.12, 0, 0.09, 0.24, 0.09, matSprout);
+          vox(cg, -0.1, 0.22, 0, 0.16, 0.08, 0.1, matSprout);
+          vox(cg, 0.1, 0.25, 0.04, 0.16, 0.08, 0.1, matSprout);
+          fieldCrops.push({ group: cg, phase: i * 0.9 });
+        });
+
+        const wheatCoords = [
+          [2.12, 1.35], [2.98, 0.88], [2.55, 0.15], [2.95, -0.62], [2.15, -1.2]
+        ];
+        wheatCoords.forEach(([x, z], i) => {
+          const cg = new THREE.Group();
+          cg.position.set(x, 0.24, z);
+          fieldGroup.add(cg);
+          vox(cg, -0.07, 0.22, 0.04, 0.08, 0.45, 0.08, matWheat);
+          vox(cg, 0.08, 0.28, -0.04, 0.08, 0.56, 0.08, matWheat);
+          vox(cg, 0.08, 0.56, -0.04, 0.12, 0.12, 0.12, matWheat);
+          fieldCrops.push({ group: cg, phase: i * 1.1 + 2.0 });
+        });
+
+        /* =========================================================
+           B. COMPONENT 01: THE VOXEL COMPUTER IN THE MIDDLE (CORE)
+           ========================================================= */
+        computerGroup = new THREE.Group();
+        computerGroup.position.set(0, -1.32, 0);
+        worldGroup.add(computerGroup);
+
+        // Stepped Plinth & CPU Desktop Base with 3D vents
+        vox(computerGroup, 0, 0.08, 0.08, 2.32, 0.16, 2.02, matPcBody, 'core');
+        vox(computerGroup, 0, 0.42, 0, 2.0, 0.54, 1.5, matPcBody, 'core');
+        vox(computerGroup, 0, 0.42, 0.77, 1.88, 0.42, 0.06, matPcBezel, 'core');
+        vox(computerGroup, -0.48, 0.5, 0.81, 0.66, 0.06, 0.04, matPcVent, 'core');
+        vox(computerGroup, -0.48, 0.36, 0.81, 0.66, 0.06, 0.04, matPcVent, 'core');
+        vox(computerGroup, 0.52, 0.46, 0.81, 0.12, 0.12, 0.05, matScreenGlow, 'core');
+        vox(computerGroup, 0.72, 0.46, 0.81, 0.08, 0.08, 0.05, matScreenGlow, 'core');
+
+        // Monitor Stand & Main Housing
+        vox(computerGroup, 0, 0.82, -0.05, 0.65, 0.28, 0.52, matPcBezel, 'core');
+        vox(computerGroup, 0, 1.62, -0.05, 1.92, 1.38, 1.18, matPcBody, 'core');
+
+        // Front Monitor Bezel Frame
+        vox(computerGroup, 0, 2.22, 0.56, 1.94, 0.18, 0.14, matPcBezel, 'core');
+        vox(computerGroup, 0, 1.02, 0.56, 1.94, 0.18, 0.14, matPcBezel, 'core');
+        vox(computerGroup, -0.88, 1.62, 0.56, 0.18, 1.38, 0.14, matPcBezel, 'core');
+        vox(computerGroup, 0.88, 1.62, 0.56, 0.18, 1.38, 0.14, matPcBezel, 'core');
+
+        // Glowing Recessed Terminal Screen
+        vox(computerGroup, 0, 1.62, 0.54, 1.58, 1.02, 0.06, matScreenBg, 'core');
+
+        // Voxel Sprout Glyph + Terminal Bars
+        vox(computerGroup, -0.44, 1.44, 0.59, 0.09, 0.28, 0.04, matScreenGlow, 'core');
+        vox(computerGroup, -0.54, 1.62, 0.59, 0.14, 0.12, 0.04, matScreenGlow, 'core');
+        vox(computerGroup, -0.34, 1.68, 0.59, 0.14, 0.12, 0.04, matScreenGlow, 'core');
+        vox(computerGroup, -0.44, 1.78, 0.59, 0.12, 0.1, 0.04, matScreenGlow, 'core');
+
+        vox(computerGroup, 0.2, 1.84, 0.59, 0.68, 0.08, 0.04, matScreenGlow, 'core');
+        vox(computerGroup, 0.12, 1.66, 0.59, 0.52, 0.08, 0.04, matScreenGlow, 'core');
+        vox(computerGroup, 0.24, 1.48, 0.59, 0.62, 0.08, 0.04, matScreenGlow, 'core');
+        screenCursorMesh = vox(computerGroup, -0.1, 1.30, 0.59, 0.12, 0.1, 0.04, matScreenGlow, 'core');
+
+        // 3D Voxel Keyboard with sculpted keycap blocks
+        const kbGroup = new THREE.Group();
+        kbGroup.position.set(0, 0.22, 1.12);
+        kbGroup.rotation.x = 0.18;
+        computerGroup.add(kbGroup);
+        vox(kbGroup, 0, 0, 0, 1.62, 0.12, 0.52, matPcBezel, 'core');
+        for (let kx = -3; kx <= 3; kx++) {
+          vox(kbGroup, kx * 0.2, 0.08, -0.11, 0.15, 0.06, 0.12, matPcKeys, 'core');
+          vox(kbGroup, kx * 0.2, 0.08, 0.04, 0.15, 0.06, 0.12, matPcKeys, 'core');
+        }
+        vox(kbGroup, 0, 0.08, 0.17, 0.82, 0.06, 0.09, matPcKeys, 'core');
+
+        /* =========================================================
+           C. COMPONENT 02: SYSTEM PROMPT CHAINS BINDING IT DOWN
+           ========================================================= */
+        chainsGroup = new THREE.Group();
+        worldGroup.add(chainsGroup);
+
+        // Over-top binding strap & side clamps
+        vox(chainsGroup, 0, 1.02, -0.05, 2.04, 0.14, 0.24, matChainMetal, 'prompt');
+        vox(chainsGroup, -1.0, 0.34, -0.05, 0.14, 1.42, 0.24, matChainMetal, 'prompt');
+        vox(chainsGroup, 1.0, 0.34, -0.05, 0.14, 1.42, 0.24, matChainMetal, 'prompt');
+        vox(chainsGroup, 0, 1.15, -0.05, 0.34, 0.24, 0.3, matChainGlow, 'prompt');
+
+        // 2 Front + 2 Side-Rear Ground Stakes clearly visible from front view
+        const chainAnchors = [
+          { start: new THREE.Vector3(-2.35, -1.25, 1.55), end: new THREE.Vector3(-0.98, 0.72, 0.25) },
+          { start: new THREE.Vector3(2.35, -1.25, 1.55),  end: new THREE.Vector3(0.98, 0.72, 0.25) },
+          { start: new THREE.Vector3(-2.45, -1.25, -0.95), end: new THREE.Vector3(-0.98, 0.65, -0.3) },
+          { start: new THREE.Vector3(2.45, -1.25, -0.95),  end: new THREE.Vector3(0.98, 0.65, -0.3) }
+        ];
+
+        chainAnchors.forEach((chain, idx) => {
+          vox(chainsGroup, chain.start.x, chain.start.y + 0.05, chain.start.z, 0.34, 0.48, 0.34, matChainDark, 'prompt');
+          vox(chainsGroup, chain.start.x, chain.start.y + 0.32, chain.start.z, 0.24, 0.14, 0.24, matChainMetal, 'prompt');
+
+          const linkCount = 8;
+          const dir = new THREE.Vector3().subVectors(chain.end, chain.start);
+          const quat = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
+
+          for (let i = 1; i <= linkCount; i++) {
+            const t = i / (linkCount + 1);
+            const pos = new THREE.Vector3().lerpVectors(chain.start, chain.end, t);
+            pos.y -= Math.sin(t * Math.PI) * 0.16;
+
+            const linkMesh = new THREE.Mesh(
+              new THREE.BoxGeometry(i % 2 === 0 ? 0.22 : 0.12, 0.32, i % 2 === 0 ? 0.12 : 0.22),
+              i % 2 === 0 ? matChainMetal : matChainDark
+            );
+            linkMesh.position.copy(pos);
+            linkMesh.quaternion.copy(quat);
+            linkMesh.userData.componentId = 'prompt';
+            interactiveMeshes.push(linkMesh);
+            chainsGroup.add(linkMesh);
+          }
+
+          const pulseMesh = vox(chainsGroup, 0, 0, 0, 0.14, 0.14, 0.14, matChainGlow, 'prompt');
+          chainPulses.push({
+            mesh: pulseMesh,
+            start: chain.start.clone(),
+            end: chain.end.clone(),
+            progress: idx * 0.25
+          });
+        });
+
+        /* =========================================================
+           D. COMPONENT 03: DOC OCK MECHANICAL ARMS (RAG + MCP)
+           ========================================================= */
+        armsGroup = new THREE.Group();
+        worldGroup.add(armsGroup);
+
+        function createDocOckArm(config) {
+          const armRoot = new THREE.Group();
+          armsGroup.add(armRoot);
+
+          const curve = new THREE.CubicBezierCurve3(config.p0, config.p1, config.p2, config.p3);
+          const segments = 10;
+          const segGroups = [];
+
+          for (let i = 0; i <= segments; i++) {
+            const t = i / segments;
+            const pt = curve.getPoint(t);
+            const tangent = curve.getTangent(t).normalize();
+
+            const seg = new THREE.Group();
+            seg.position.copy(pt);
+            seg.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), tangent);
+
+            const scale = 1.0 - t * 0.2;
+            vox(seg, 0, 0, 0, 0.24 * scale, 0.24, 0.24 * scale, i % 2 === 0 ? matArmSteel : matArmPlate, 'rag');
+            if (i % 3 === 1) {
+              vox(seg, 0, 0, 0, 0.28 * scale, 0.07, 0.28 * scale, matArmGlow, 'rag');
+            }
+            armRoot.add(seg);
+            segGroups.push({ group: seg, basePos: pt.clone(), t });
+          }
+
+          // 3-Prong Mechanical Claw
+          const clawGroup = new THREE.Group();
+          const tipTangent = curve.getTangent(1).normalize();
+          clawGroup.position.copy(config.p3);
+          clawGroup.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), tipTangent);
+
+          vox(clawGroup, 0, 0.08, 0, 0.28, 0.16, 0.28, matArmSteel, 'rag');
+          vox(clawGroup, 0, 0.17, 0, 0.15, 0.07, 0.15, matArmGlow, 'rag');
+
+          const prongs = [];
+          for (let c = 0; c < 3; c++) {
+            const angle = (c / 3) * Math.PI * 2;
+            const prongPivot = new THREE.Group();
+            prongPivot.position.set(Math.cos(angle) * 0.14, 0.17, Math.sin(angle) * 0.14);
+            prongPivot.rotation.y = -angle;
+
+            const lower = vox(prongPivot, 0.08, 0.14, 0, 0.08, 0.26, 0.08, matArmPlate, 'rag');
+            lower.rotation.z = -0.35;
+            const upper = vox(prongPivot, 0.07, 0.34, 0, 0.07, 0.22, 0.07, matArmSteel, 'rag');
+            upper.rotation.z = 0.42;
+
+            clawGroup.add(prongPivot);
+            prongs.push(prongPivot);
+          }
+
+          let heldItem = null;
+          if (config.artifact === 'rag-cube') {
+            heldItem = vox(clawGroup, 0, 0.4, 0, 0.25, 0.25, 0.25, matArmGlow, 'rag');
+          } else if (config.artifact === 'mcp-tool') {
+            heldItem = new THREE.Group();
+            heldItem.position.set(0, 0.4, 0);
+            vox(heldItem, 0, 0, 0, 0.22, 0.22, 0.22, matArmPlate, 'rag');
+            vox(heldItem, 0, 0, 0, 0.32, 0.08, 0.08, matArmGlow, 'rag');
+            clawGroup.add(heldItem);
+          } else {
+            heldItem = vox(clawGroup, 0, 0.44, 0, 0.1, 0.32, 0.1, matArmGlow, 'rag');
+          }
+
+          armRoot.add(clawGroup);
+          animatedArms.push({
+            segGroups,
+            clawGroup,
+            baseTip: config.p3.clone(),
+            prongs,
+            heldItem,
+            phase: config.phase
+          });
+        }
+
+        // 4 Prominent Doc Ock Arms framed cleanly for the fixed front camera
+        createDocOckArm({
+          p0: new THREE.Vector3(-0.6, 0.55, -0.55),
+          p1: new THREE.Vector3(-1.85, 1.85, -0.65),
+          p2: new THREE.Vector3(-2.95, 1.85, 0.25),
+          p3: new THREE.Vector3(-2.45, 1.15, 0.85),
+          artifact: 'rag-cube',
+          phase: 0.0
+        });
+        createDocOckArm({
+          p0: new THREE.Vector3(0.6, 0.55, -0.55),
+          p1: new THREE.Vector3(1.85, 1.85, -0.65),
+          p2: new THREE.Vector3(2.95, 1.75, 0.2),
+          p3: new THREE.Vector3(2.45, 1.1, 0.75),
+          artifact: 'mcp-tool',
+          phase: 1.6
+        });
+        createDocOckArm({
+          p0: new THREE.Vector3(-0.6, -0.05, -0.55),
+          p1: new THREE.Vector3(-1.95, 0.15, -0.75),
+          p2: new THREE.Vector3(-2.95, -0.25, 0.15),
+          p3: new THREE.Vector3(-2.35, -0.65, 0.65),
+          artifact: 'soil-scanner',
+          phase: 3.1
+        });
+        createDocOckArm({
+          p0: new THREE.Vector3(0.6, -0.05, -0.55),
+          p1: new THREE.Vector3(1.95, 0.2, -0.75),
+          p2: new THREE.Vector3(2.85, -0.2, 0.1),
+          p3: new THREE.Vector3(2.35, -0.55, 0.6),
+          artifact: 'rag-cube',
+          phase: 4.5
+        });
+      }
+
+      function updateFocusGlow(elapsed) {
+        const focus = state.hoveredId || state.activeId;
+        const pulse = state.motionEnabled ? Math.sin(elapsed * 2.6) * 0.14 : 0;
+
+        ['core', 'prompt', 'rag'].forEach((key) => {
+          const active = key === focus;
+          compMaterials[key].forEach((m) => {
+            if (!m.emissive) return;
+            if (m.userData.baseEm === undefined) m.userData.baseEm = m.emissiveIntensity;
+            const target = active ? m.userData.baseEm * 1.45 + 0.14 + pulse : m.userData.baseEm * 0.55;
+            m.emissiveIntensity += (target - m.emissiveIntensity) * 0.1;
+          });
+        });
+      }
+
+      /**
+       * Positions the fixed front camera (no 360 panning)
+       */
+      function setFixedFrontCamera() {
+        if (!camera) return;
+        camera.position.set(0.0, 1.65, 9.8);
+        camera.lookAt(0, -0.05, 0);
+        // Frame the sculpture cleanly to the left of the right-side info bar on desktop
+        if (window.innerWidth >= 768) {
+          camera.translateX(1.35);
+        }
+      }
+
+      function initThree() {
+        try {
+          scene = new THREE.Scene();
+          const w = stageEl.clientWidth || 960;
+          const h = stageEl.clientHeight || 540;
+
+          camera = new THREE.PerspectiveCamera(35, w / h, 0.1, 60);
+          renderer = new THREE.WebGLRenderer({
+            canvas: canvasEl,
+            antialias: true,
+            alpha: true,
+            powerPreference: 'high-performance'
+          });
+          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+          renderer.setSize(w, h, false);
+          renderer.outputEncoding = THREE.sRGBEncoding;
+
+          raycaster = new THREE.Raycaster();
+          clock = new THREE.Clock();
+
+          // Crisp 3D voxel lighting (hemisphere + warm key + cool rim so every voxel bevel pops)
+          scene.add(new THREE.HemisphereLight(0xe4f2e8, 0x1c1510, 0.72));
+
+          const sunLight = new THREE.DirectionalLight(0xfff3db, 1.05);
+          sunLight.position.set(5.5, 9.5, 7.5);
+          scene.add(sunLight);
+
+          const rimLight = new THREE.DirectionalLight(0x6ecad6, 0.42);
+          rimLight.position.set(-6.5, 4.5, -5.0);
+          scene.add(rimLight);
+
+          const screenLight = new THREE.PointLight(0x4ade80, 0.85, 5.0);
+          screenLight.position.set(0, 0.3, 1.4);
+          scene.add(screenLight);
+
+          buildDiorama();
+          bindPointerControls();
+          handleResize();
+
+          window.addEventListener('resize', handleResize);
+          animate();
+        } catch (err) {
+          console.error('3D Scene failed to initialize:', err);
+          document.getElementById('webgl-fallback').classList.remove('hidden');
+        }
+      }
+
+      function handleResize() {
+        if (!renderer || !camera || !stageEl) return;
+        const w = stageEl.clientWidth;
+        const h = stageEl.clientHeight;
+        if (!w || !h) return;
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        setFixedFrontCamera();
+        renderer.setSize(w, h, false);
+      }
+
+      function raycastAt(clientX, clientY) {
+        if (!raycaster || !camera) return null;
+        const rect = canvasEl.getBoundingClientRect();
+        const ndc = new THREE.Vector2(
+          ((clientX - rect.left) / rect.width) * 2 - 1,
+          -((clientY - rect.top) / rect.height) * 2 + 1
+        );
+        raycaster.setFromCamera(ndc, camera);
+        const hits = raycaster.intersectObjects(interactiveMeshes, false);
+        return hits.length > 0 ? hits[0].object.userData.componentId : null;
+      }
+
+      /**
+       * Hover & click picking only (no 360 camera drag/pan)
+       */
+      function bindPointerControls() {
+        canvasEl.addEventListener('mousemove', (e) => {
+          const hit = raycastAt(e.clientX, e.clientY);
+          state.hoveredId = hit;
+          stageEl.classList.toggle('is-hovering', Boolean(hit));
+        });
+
+        canvasEl.addEventListener('mouseleave', () => {
+          state.hoveredId = null;
+          stageEl.classList.remove('is-hovering');
+        });
+
+        canvasEl.addEventListener('click', (e) => {
+          const hit = raycastAt(e.clientX, e.clientY);
+          if (hit) selectComponent(hit);
+        });
+      }
+
+      const isEmbedded = window.self !== window.top;
+      let isParentVisible = !isEmbedded;
+      let aiRafId = null;
+
+      if (isEmbedded) {
+        document.body.classList.remove('p-3', 'sm:p-6');
+        document.body.classList.add('px-14', 'sm:px-20', 'py-4', 'sm:py-6', 'overflow-hidden');
+        const pane = document.getElementById('organic-ai-pane');
+        if (pane) {
+          pane.classList.add('max-h-[calc(100vh-32px)]');
+        }
+      }
+
+      function canInspectorScroll(dy) {
+        const bodyEl = document.getElementById('inspector-body');
+        if (!bodyEl || bodyEl.scrollHeight <= bodyEl.clientHeight + 2) return false;
+        if (dy > 0) return bodyEl.scrollTop + bodyEl.clientHeight < bodyEl.scrollHeight - 2;
+        if (dy < 0) return bodyEl.scrollTop > 2;
+        return false;
+      }
+
+      if (isEmbedded) {
+        window.addEventListener('wheel', (e) => {
+          if (e.ctrlKey || e.defaultPrevented) return;
+          if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+          const dy = e.deltaMode === 1 ? e.deltaY * 16 : (e.deltaMode === 2 ? e.deltaY * window.innerHeight : e.deltaY);
+          const inInspector = Boolean(e.target && e.target.closest && e.target.closest('#inspector-body'));
+          if (inInspector && canInspectorScroll(dy)) return;
+          e.preventDefault();
+          window.parent.postMessage({ type: 'ai-scroll', deltaY: dy }, '*');
+        }, { passive: false });
+
+        let touchStartX = null;
+        let touchStartY = null;
+        document.addEventListener('touchstart', (e) => {
+          if (e.touches && e.touches.length === 1) {
+            touchStartX = e.touches[0].clientX;
+            touchStartY = e.touches[0].clientY;
+          } else {
+            touchStartX = null;
+            touchStartY = null;
+          }
+        }, { passive: true });
+
+        document.addEventListener('touchend', (e) => {
+          if (touchStartX === null || touchStartY === null) return;
+          const touch = e.changedTouches && e.changedTouches[0];
+          if (!touch) return;
+          const dx = touch.clientX - touchStartX;
+          const dy = touch.clientY - touchStartY;
+          const inInspector = Boolean(e.target && e.target.closest && e.target.closest('#inspector-body'));
+          touchStartX = null;
+          touchStartY = null;
+
+          if (Math.abs(dx) > Math.abs(dy) * 1.15 && Math.abs(dx) > 42) {
+            window.parent.postMessage({ type: 'ai-navigate', direction: dx < 0 ? 1 : -1 }, '*');
+          } else if (Math.abs(dy) > Math.abs(dx) * 1.2 && Math.abs(dy) > 42) {
+            const dir = dy < 0 ? 1 : -1;
+            if (!inInspector || !canInspectorScroll(dir)) {
+              window.parent.postMessage({ type: 'ai-navigate', direction: dir }, '*');
+            }
+          }
+        }, { passive: true });
+
+        window.addEventListener('keydown', (e) => {
+          if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
+          const el = document.activeElement;
+          if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable || el.closest('[role="tablist"]'))) {
+            return;
+          }
+          if (['ArrowDown', 'ArrowRight', 'ArrowUp', 'ArrowLeft', 'PageDown', 'PageUp', 'Home', 'End'].includes(e.key)) {
+            e.preventDefault();
+            window.parent.postMessage({ type: 'ai-keydown', key: e.key }, '*');
+          }
+        });
+
+        window.addEventListener('message', (e) => {
+          if (e.data && e.data.type === 'ai-visibility') {
+            isParentVisible = Boolean(e.data.visible);
+            if (isParentVisible && !document.hidden && aiRafId === null && renderer) {
+              if (clock) clock.getDelta();
+              aiRafId = requestAnimationFrame(animate);
+            }
+          }
+        });
+      }
+
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && isParentVisible && aiRafId === null && renderer) {
+          if (clock) clock.getDelta();
+          aiRafId = requestAnimationFrame(animate);
+        }
+      });
+
+      function animate() {
+        if (!isParentVisible || document.hidden) {
+          aiRafId = null;
+          return;
+        }
+        aiRafId = requestAnimationFrame(animate);
+        if (!renderer || !scene || !camera) return;
+
+        const delta = Math.min(clock.getDelta(), 0.05);
+        const elapsed = clock.getElapsedTime();
+
+        if (state.motionEnabled) {
+          if (screenCursorMesh) {
+            screenCursorMesh.visible = Math.floor(elapsed * 2.2) % 2 === 0;
+          }
+
+          fieldCrops.forEach((c) => {
+            c.group.rotation.z = Math.sin(elapsed * 1.8 + c.phase) * 0.07;
+          });
+
+          chainPulses.forEach((p) => {
+            const speed = state.activeId === 'prompt' ? 0.55 : 0.32;
+            p.progress = (p.progress + delta * speed) % 1;
+            p.mesh.position.lerpVectors(p.start, p.end, p.progress);
+            p.mesh.position.y -= Math.sin(p.progress * Math.PI) * 0.16;
+            p.mesh.scale.setScalar(Math.max(0.01, Math.sin(p.progress * Math.PI) * 1.05));
+          });
+
+          animatedArms.forEach((arm) => {
+            const swayY = Math.sin(elapsed * 1.45 + arm.phase) * 0.1;
+            const swayX = Math.cos(elapsed * 1.1 + arm.phase) * 0.05;
+
+            arm.segGroups.forEach((s) => {
+              const weight = s.t * s.t;
+              s.group.position.y = s.basePos.y + swayY * weight;
+              s.group.position.x = s.basePos.x + swayX * weight;
+            });
+
+            arm.clawGroup.position.y = arm.baseTip.y + swayY;
+            arm.clawGroup.position.x = arm.baseTip.x + swayX;
+
+            const pinch = Math.sin(elapsed * 2.0 + arm.phase) * 0.07;
+            arm.prongs.forEach((pr) => {
+              pr.rotation.z = pinch;
+            });
+
+            if (arm.heldItem) {
+              arm.heldItem.rotation.y = elapsed * 0.9 + arm.phase;
+            }
+          });
+        }
+
+        updateFocusGlow(elapsed);
+        renderer.render(scene, camera);
+      }
+
+      /* -------------------------------------------------------------------
+         5. UI EVENT WIRING
+         ------------------------------------------------------------------- */
+      function bindUI() {
+        document.querySelectorAll('[data-select-component]').forEach((btn) => {
+          btn.addEventListener('click', () => selectComponent(btn.dataset.selectComponent));
+        });
+      }
+
+      window.addEventListener('load', () => {
+        renderInspector('core');
+        bindUI();
+        initThree();
+      });
+    })();
+  </script>
+</body>
+</html>

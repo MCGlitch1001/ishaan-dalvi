@@ -50,8 +50,17 @@
     },
     {
       "type": "section",
-      "id": "05-footer",
-      "file": "05-footer.html"
+      "id": "05-organic-ai",
+      "file": "05-organic-ai.html"
+    },
+    {
+      "type": "raw",
+      "file": "_shared/raw-03.html"
+    },
+    {
+      "type": "section",
+      "id": "06-footer",
+      "file": "06-footer.html"
     },
     {
       "type": "raw",
@@ -96,8 +105,17 @@
       "end_boundary": "(no text content)"
     },
     {
-      "id": "05-footer",
-      "file": "05-footer.html",
+      "id": "05-organic-ai",
+      "file": "05-organic-ai.html",
+      "tag": "section",
+      "descriptor": "<section#organic-ai-section class=\"slide-section bg-[#090c0a]\">",
+      "title": "Organic AI",
+      "start_boundary": "(no text content)",
+      "end_boundary": "(no text content)"
+    },
+    {
+      "id": "06-footer",
+      "file": "06-footer.html",
       "tag": "footer",
       "descriptor": "<footer class=\"reveal-section max-w-[1180px] mx-auto px-4 sm:px-6 pt-8 (+2 more)\">",
       "title": null,

@@ -1,2 +1,6 @@
 # Cloudflare Pages Redirects
-/index.html   /   301
+/index.html     /                              301
+/garage.html    /sections/embeds/garage.html   301
+/impulse.html   /sections/embeds/impulse.html  301
+/klx230.html    /sections/embeds/klx230.html   301
+/ai.html        /sections/embeds/ai.html       301

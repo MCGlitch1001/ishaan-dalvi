@@ -13,19 +13,25 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://ishaan.dalvigroup.co.in/garage.html</loc>
+    <loc>https://ishaan.dalvigroup.co.in/sections/embeds/garage.html</loc>
     <lastmod>2026-12-03</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://ishaan.dalvigroup.co.in/impulse.html</loc>
+    <loc>https://ishaan.dalvigroup.co.in/sections/embeds/ai.html</loc>
+    <lastmod>2026-12-03</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://ishaan.dalvigroup.co.in/sections/embeds/impulse.html</loc>
     <lastmod>2026-12-03</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://ishaan.dalvigroup.co.in/klx230.html</loc>
+    <loc>https://ishaan.dalvigroup.co.in/sections/embeds/klx230.html</loc>
     <lastmod>2026-12-03</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.5</priority>

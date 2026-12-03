@@ -1279,15 +1279,25 @@
   <!-- 4.5. Section 3.5 — The Garage (3D Voxel Motorcycle Workshop) -->
   <section id="garage-section" class="slide-section garage-section" data-slide-index="3" data-slide-label="The Garage — 3D Motorcycles" aria-label="The Garage — 3D Motorcycles">
     <iframe
-      src="garage.html"
+      src="sections/embeds/garage.html"
       title="DirtShack — 3D Voxel Motorcycle Garage"
       class="w-full h-full border-0 block bg-black"
       loading="lazy"
     ></iframe>
   </section>
 
-  <!-- 6. Section 5 — Minimal Footer with Bi-Directional GEO Verification Links & Commercial Anchor -->
-  <footer class="slide-section reveal-section flex items-center justify-center px-14 sm:px-20 py-8 sm:py-12" data-slide-index="4" data-slide-label="Contact & Entity Verification">
+  <!-- 5. Section 5 — Organic AI (Interactive 3D Voxel Showcase) -->
+  <section id="organic-ai-section" class="slide-section bg-[#090c0a]" data-slide-index="4" data-slide-label="Organic AI" aria-label="Organic AI">
+    <iframe
+      src="sections/embeds/ai.html"
+      title="Organic AI — Interactive 3D Showcase"
+      class="w-full h-full border-0 block bg-[#090c0a]"
+      loading="lazy"
+    ></iframe>
+  </section>
+
+  <!-- 6. Section 6 — Minimal Footer with Bi-Directional GEO Verification Links & Commercial Anchor -->
+  <footer class="slide-section reveal-section flex items-center justify-center px-14 sm:px-20 py-8 sm:py-12" data-slide-index="5" data-slide-label="Contact & Entity Verification">
     <div class="vision-glass w-full max-w-[1180px] mx-auto rounded-[24px] sm:rounded-[26px] px-5 sm:px-6 py-5 sm:py-6 flex flex-col gap-4 text-[13px] text-[#9BA4B5]">
       <div class="flex flex-col md:flex-row items-center justify-between gap-4">
         <div class="flex flex-wrap items-center justify-center md:justify-start gap-x-3 gap-y-1">
@@ -1349,7 +1359,8 @@
     <button type="button" class="slide-dot-btn" data-slide-target="1" aria-label="Go to Selected Software"><span class="slide-dot-pip" aria-hidden="true"></span></button>
     <button type="button" class="slide-dot-btn" data-slide-target="2" aria-label="Go to Bio Engineering Nature"><span class="slide-dot-pip" aria-hidden="true"></span></button>
     <button type="button" class="slide-dot-btn" data-slide-target="3" aria-label="Go to The Garage"><span class="slide-dot-pip" aria-hidden="true"></span></button>
-    <button type="button" class="slide-dot-btn" data-slide-target="4" aria-label="Go to Contact & Entity Verification"><span class="slide-dot-pip" aria-hidden="true"></span></button>
+    <button type="button" class="slide-dot-btn" data-slide-target="4" aria-label="Go to Organic AI"><span class="slide-dot-pip" aria-hidden="true"></span></button>
+    <button type="button" class="slide-dot-btn" data-slide-target="5" aria-label="Go to Contact & Entity Verification"><span class="slide-dot-pip" aria-hidden="true"></span></button>
   </nav>
 
   <div id="slide-announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
@@ -3782,13 +3793,33 @@
       updateGarageSlide();
     })();
 
+    // Organic AI section is embedded via iframe (sections/embeds/ai.html) inside #organic-ai-section.
+    (function syncAiSlideState() {
+      const aiSection = document.getElementById('organic-ai-section');
+      const aiIframe = aiSection ? aiSection.querySelector('iframe') : null;
+      if (!aiSection || !aiIframe) return;
+
+      function updateAiSlide() {
+        const isActive = window.__slideNav ? window.__slideNav.getCurrentIndex() === 4 : false;
+        try {
+          if (aiIframe.contentWindow) {
+            aiIframe.contentWindow.postMessage({ type: 'ai-visibility', visible: isActive }, '*');
+          }
+        } catch (_) {}
+      }
+
+      window.addEventListener('slidechange', updateAiSlide);
+      aiIframe.addEventListener('load', updateAiSlide);
+      updateAiSlide();
+    })();
+
     window.addEventListener('message', (e) => {
       if (!e.data || !window.__slideNav) return;
-      if (e.data.type === 'garage-scroll' && typeof e.data.deltaY === 'number') {
+      if ((e.data.type === 'garage-scroll' || e.data.type === 'ai-scroll') && typeof e.data.deltaY === 'number') {
         window.__slideNav.handleScrollGesture(e.data.deltaY);
-      } else if (e.data.type === 'garage-keydown' && typeof e.data.key === 'string') {
+      } else if ((e.data.type === 'garage-keydown' || e.data.type === 'ai-keydown') && typeof e.data.key === 'string') {
         window.__slideNav.handleNavigationKey(e.data.key, null);
-      } else if (e.data.type === 'garage-navigate' && typeof e.data.direction === 'number') {
+      } else if ((e.data.type === 'garage-navigate' || e.data.type === 'ai-navigate') && typeof e.data.direction === 'number') {
         window.__slideNav.goTo(window.__slideNav.getCurrentIndex() + e.data.direction);
       }
     });
