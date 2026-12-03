@@ -952,96 +952,75 @@
 
 <!-- SECTION_SPLIT:BEGIN id="03-bio-engineering-nature" -->
 <!-- 4. Section 3 — Bio Engineering Nature (3D Food Forest) -->
-  <section id="food-forest-section" class="forest-scroll-track" aria-label="Bio Engineering Nature">
-    <div id="forest-sticky-stage" class="forest-sticky-stage">
-      <!-- Organic Soil / Dirt Descent Veil (Garden -> Dirt -> Blackout) -->
-      <div id="forest-dirt-veil" aria-hidden="true">
-        <canvas id="forest-dirt-canvas"></canvas>
+  <section id="food-forest-section" class="slide-section forest-slide" data-slide-index="2" data-slide-label="Bio Engineering Nature" aria-label="Bio Engineering Nature">
+    <div id="forest-viewport-frame" class="forest-viewport-frame">
+      <!-- Three.js 3D Canvas Mount -->
+      <div id="forest-3d-canvas-wrap"></div>
+
+      <!-- Lightweight Lazy-Load Placeholder -->
+      <div id="forest-loading-overlay" class="absolute inset-0 z-15 flex items-center justify-center bg-[#060911] transition-opacity duration-500 pointer-events-none">
+        <div class="vision-glass-compact px-4 py-2 rounded-full flex items-center gap-2.5">
+          <span class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
+          <span class="font-mono-telemetry text-[11px] tracking-[0.08em] text-[#9BA4B5]">LOADING 3D GARDEN</span>
+        </div>
       </div>
-      <div id="forest-blackout-veil" aria-hidden="true"></div>
 
-      <div id="forest-viewport-frame" class="forest-viewport-frame vision-glass">
-        <!-- Three.js 3D Canvas Mount (Fixed 100vw x 100vh for Zero-Reflow Fullscreen Zoom) -->
-        <div id="forest-3d-canvas-wrap"></div>
+      <!-- Brightly Lit 2D Ant Cavern Cutaway Canvas (Active when inspecting Ant Hills) -->
+      <canvas id="ant-cavern-2d-canvas"></canvas>
 
-        <!-- Lightweight Lazy-Load Placeholder -->
-        <div id="forest-loading-overlay" class="absolute inset-0 z-15 flex items-center justify-center bg-[#060911] transition-opacity duration-500 pointer-events-none">
-          <div class="vision-glass-compact px-4 py-2 rounded-full flex items-center gap-2.5">
-            <span class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
-            <span class="font-mono-telemetry text-[11px] tracking-[0.08em] text-[#9BA4B5]">LOADING 3D GARDEN</span>
-          </div>
+      <!-- Optical Frosted Transition Veil Between Full View & Enlarged View -->
+      <div id="forest-view-transition-veil"></div>
+
+      <!-- Clean Header Title Overlay ("Bio Engineering Nature") -->
+      <div id="forest-hero-title" class="forest-hero-title-overlay">
+        <h2 class="text-2xl sm:text-4xl md:text-[42px] font-medium tracking-[-0.03em] leading-[1.1] text-[#F5F7FA] drop-shadow-[0_10px_28px_rgba(0,0,0,0.85)]">
+          Bio Engineering Nature
+        </h2>
+      </div>
+
+      <!-- 4 Interactive 3D-Anchored Frosted-Glass Dialogue Pointers -->
+      <div id="forest-pointers-layer" class="absolute inset-0 z-20 pointer-events-none overflow-hidden">
+        <div class="forest-hotspot-pointer" data-hotspot="anthills">
+          <button type="button" class="hotspot-pill-btn">Ant Hills</button>
+          <div class="hotspot-stem"></div>
+          <div class="hotspot-anchor-dot"></div>
         </div>
 
-        <!-- Brightly Lit 2D Ant Cavern Cutaway Canvas (Active when inspecting Ant Hills) -->
-        <canvas id="ant-cavern-2d-canvas"></canvas>
-
-        <!-- Optical Frosted Transition Veil Between Full View & Enlarged View -->
-        <div id="forest-view-transition-veil"></div>
-
-        <!-- Big Centered Title Overlay (Disappears as you scroll) -->
-        <div id="forest-hero-title" class="forest-hero-title-overlay">
-          <h2 class="text-4xl sm:text-6xl md:text-[68px] font-medium tracking-[-0.035em] leading-[1.06] text-[#F5F7FA] drop-shadow-[0_14px_38px_rgba(0,0,0,0.85)]">
-            Bio Engineering Nature
-          </h2>
+        <div class="forest-hotspot-pointer" data-hotspot="trees">
+          <button type="button" class="hotspot-pill-btn">Trees</button>
+          <div class="hotspot-stem"></div>
+          <div class="hotspot-anchor-dot"></div>
         </div>
 
-        <!-- Scroll Progress Hint (Fades cleanly once inside 1st-Person Clearing) -->
-        <div id="forest-scroll-hint" class="vision-glass-compact absolute bottom-5 sm:bottom-6 left-1/2 -translate-x-1/2 z-20 px-4 py-2 rounded-full flex items-center gap-3 pointer-events-none transition-opacity duration-500">
-          <span class="text-[12px] text-[#F5F7FA]/85 whitespace-nowrap">Scroll to enter the food forest</span>
-          <div class="w-14 sm:w-16 h-1 rounded-full bg-white/15 overflow-hidden">
-            <div id="forest-zoom-bar" class="h-full bg-cyan-400 rounded-full w-0 transition-all duration-75"></div>
-          </div>
+        <div class="forest-hotspot-pointer" data-hotspot="flowers">
+          <button type="button" class="hotspot-pill-btn">Flowers</button>
+          <div class="hotspot-stem"></div>
+          <div class="hotspot-anchor-dot"></div>
         </div>
 
-        <!-- Seamless Cue Into The Garage Once Fully Zoomed In -->
-        <div id="forest-garage-cue" class="vision-glass-compact absolute bottom-5 sm:bottom-6 left-1/2 -translate-x-1/2 z-20 px-4 py-2 rounded-full flex items-center gap-2 pointer-events-none opacity-0 transition-opacity duration-500">
-          <span class="font-mono-telemetry text-[11px] tracking-[0.06em] text-cyan-200/90 whitespace-nowrap">SCROLL DOWN INTO THE GARAGE ↓</span>
+        <div class="forest-hotspot-pointer" data-hotspot="soil">
+          <button type="button" class="hotspot-pill-btn">Soil</button>
+          <div class="hotspot-stem"></div>
+          <div class="hotspot-anchor-dot"></div>
         </div>
+      </div>
 
-        <!-- 4 Interactive 3D-Anchored Frosted-Glass Dialogue Pointers -->
-        <div id="forest-pointers-layer" class="absolute inset-0 z-20 pointer-events-none overflow-hidden">
-          <div class="forest-hotspot-pointer" data-hotspot="anthills">
-            <button type="button" class="hotspot-pill-btn">Ant Hills</button>
-            <div class="hotspot-stem"></div>
-            <div class="hotspot-anchor-dot"></div>
-          </div>
+      <!-- Dynamic Creature Callout Badges (Only Visible in Enlarged Views: Ants, Bees & Worms) -->
+      <div id="creature-callouts-layer" class="absolute inset-0 z-25 pointer-events-none overflow-hidden"></div>
 
-          <div class="forest-hotspot-pointer" data-hotspot="trees">
-            <button type="button" class="hotspot-pill-btn">Trees</button>
-            <div class="hotspot-stem"></div>
-            <div class="hotspot-anchor-dot"></div>
-          </div>
-
-          <div class="forest-hotspot-pointer" data-hotspot="flowers">
-            <button type="button" class="hotspot-pill-btn">Flowers</button>
-            <div class="hotspot-stem"></div>
-            <div class="hotspot-anchor-dot"></div>
-          </div>
-
-          <div class="forest-hotspot-pointer" data-hotspot="soil">
-            <button type="button" class="hotspot-pill-btn">Soil</button>
-            <div class="hotspot-stem"></div>
-            <div class="hotspot-anchor-dot"></div>
-          </div>
+      <!-- Simple Minimal Dialogue Box with Cross (Click cross or outside to return to normal view) -->
+      <div id="hotspot-focus-card" class="hotspot-focus-card" role="dialog" aria-labelledby="focus-card-title" aria-live="polite">
+        <div class="flex items-center justify-between gap-4 mb-1.5">
+          <h3 id="focus-card-title" class="text-[16px] sm:text-[17px] font-medium tracking-[-0.015em] text-[#F5F7FA]">
+            Soil
+          </h3>
+          <button type="button" id="focus-close-btn" aria-label="Return to normal view" class="w-11 h-11 rounded-full bg-white/[0.08] hover:bg-white/[0.18] border border-white/15 flex items-center justify-center text-[#F5F7FA] transition cursor-pointer shrink-0">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+          </button>
         </div>
-
-        <!-- Dynamic Creature Callout Badges (Only Visible in Enlarged Views: Ants, Bees & Worms) -->
-        <div id="creature-callouts-layer" class="absolute inset-0 z-25 pointer-events-none overflow-hidden"></div>
-
-        <!-- Simple Minimal Dialogue Box with Cross (Click cross or outside to return to normal view) -->
-        <div id="hotspot-focus-card" class="hotspot-focus-card" role="dialog" aria-labelledby="focus-card-title" aria-live="polite">
-          <div class="flex items-center justify-between gap-4 mb-1.5">
-            <h3 id="focus-card-title" class="text-[16px] sm:text-[17px] font-medium tracking-[-0.015em] text-[#F5F7FA]">
-              Soil
-            </h3>
-            <button type="button" id="focus-close-btn" aria-label="Return to normal view" class="w-11 h-11 rounded-full bg-white/[0.08] hover:bg-white/[0.18] border border-white/15 flex items-center justify-center text-[#F5F7FA] transition cursor-pointer shrink-0">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-            </button>
-          </div>
-          <p id="focus-card-desc" class="text-[13.5px] sm:text-[14px] font-light leading-[1.55] text-[#9BA4B5]">
-            Thriving micro life, full of nutrients, self-sustaining.
-          </p>
-        </div>
+        <p id="focus-card-desc" class="text-[13.5px] sm:text-[14px] font-light leading-[1.55] text-[#9BA4B5]">
+          Thriving micro life, full of nutrients, self-sustaining.
+        </p>
       </div>
     </div>
   </section>

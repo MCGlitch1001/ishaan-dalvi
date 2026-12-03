@@ -249,18 +249,199 @@
       color: var(--text-primary);
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
       -webkit-font-smoothing: antialiased;
-    }
-
-    @media (prefers-reduced-motion: no-preference) {
-      html {
-        scroll-behavior: smooth;
-      }
+      height: 100%;
+      overflow: hidden;
     }
 
     body {
       background-color: var(--bg-obsidian);
-      overflow-x: clip;
+      height: 100%;
+      overflow: hidden;
       margin: 0;
+    }
+
+    /* Full-Viewport Horizontal Slideshow Architecture (Sections Side-by-Side) */
+    .slides-viewport {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    .slides-track {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: row;
+      transform: translate3d(calc(var(--slide-index, 0) * -100%), 0, 0);
+      will-change: transform;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .slides-track {
+        transition: transform 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+    }
+
+    .slide-section {
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      flex: 0 0 100%;
+      overflow-y: auto;
+      overflow-x: hidden;
+      overscroll-behavior: contain;
+      scrollbar-width: none;
+    }
+
+    .slide-section::-webkit-scrollbar {
+      display: none;
+    }
+
+    /* Liquid Glass Left/Right Edge Navigation Controls */
+    .liquid-glass-nav-btn {
+      position: fixed;
+      top: 50%;
+      z-index: 40;
+      transform: translateY(-50%);
+      width: 44px;
+      height: 44px;
+      border-radius: 9999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #F5F7FA;
+      cursor: pointer;
+      background: linear-gradient(
+        145deg,
+        rgba(255, 255, 255, 0.14) 0%,
+        rgba(12, 18, 30, 0.52) 55%,
+        rgba(6, 182, 212, 0.12) 100%
+      );
+      backdrop-filter: blur(22px) saturate(185%);
+      -webkit-backdrop-filter: blur(22px) saturate(185%);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-top-color: rgba(186, 230, 253, 0.48);
+      box-shadow:
+        0 12px 32px rgba(0, 0, 0, 0.48),
+        inset 0 1px 1px rgba(255, 255, 255, 0.24),
+        inset 0 -1px 2px rgba(6, 182, 212, 0.14);
+      transition:
+        background 0.25s ease,
+        border-color 0.25s ease,
+        box-shadow 0.25s ease,
+        opacity 0.25s ease;
+    }
+
+    @media (min-width: 640px) {
+      .liquid-glass-nav-btn {
+        width: 48px;
+        height: 48px;
+      }
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .liquid-glass-nav-btn {
+        transition:
+          transform 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+          background 0.25s ease,
+          border-color 0.25s ease,
+          box-shadow 0.25s ease,
+          opacity 0.25s ease;
+      }
+
+      .liquid-glass-nav-btn:hover:not([aria-disabled="true"]) {
+        transform: translateY(-50%) scale(1.07);
+      }
+
+      .liquid-glass-nav-btn:active:not([aria-disabled="true"]) {
+        transform: translateY(-50%) scale(0.95);
+      }
+    }
+
+    .liquid-glass-nav-btn--prev {
+      left: 10px;
+    }
+
+    .liquid-glass-nav-btn--next {
+      right: 10px;
+    }
+
+    @media (min-width: 640px) {
+      .liquid-glass-nav-btn--prev {
+        left: 22px;
+      }
+      .liquid-glass-nav-btn--next {
+        right: 22px;
+      }
+    }
+
+    .liquid-glass-nav-btn:hover:not([aria-disabled="true"]) {
+      background: linear-gradient(
+        145deg,
+        rgba(255, 255, 255, 0.22) 0%,
+        rgba(16, 26, 44, 0.68) 55%,
+        rgba(6, 182, 212, 0.20) 100%
+      );
+      border-color: rgba(186, 230, 253, 0.52);
+      box-shadow:
+        0 16px 38px rgba(0, 0, 0, 0.58),
+        0 0 24px rgba(6, 182, 212, 0.24),
+        inset 0 1px 1px rgba(255, 255, 255, 0.34);
+    }
+
+    .liquid-glass-nav-btn[aria-disabled="true"] {
+      opacity: 0.26;
+      cursor: default;
+    }
+
+    /* Compact Liquid Glass Slide Progress Indicator */
+    .slide-dots-nav {
+      position: fixed;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 40;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 8px;
+      border-radius: 9999px;
+      background: rgba(10, 14, 22, 0.56);
+      backdrop-filter: blur(20px) saturate(180%);
+      -webkit-backdrop-filter: blur(20px) saturate(180%);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-top-color: rgba(186, 230, 253, 0.34);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+    }
+
+    .slide-dot-btn {
+      width: 24px;
+      height: 24px;
+      border-radius: 9999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      background: transparent;
+      border: 0;
+      padding: 0;
+    }
+
+    .slide-dot-pip {
+      width: 6px;
+      height: 6px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.32);
+      transition: background-color 0.25s ease, width 0.25s ease;
+    }
+
+    .slide-dot-btn[aria-current="step"] .slide-dot-pip {
+      width: 18px;
+      background: #22d3ee;
+      box-shadow: 0 0 10px rgba(34, 211, 238, 0.55);
     }
 
     :where(a:any-link, button, [role="button"]):focus-visible {
@@ -303,20 +484,10 @@
       box-shadow: 0 14px 36px rgba(0, 0, 0, 0.62);
     }
 
-    /* Section Scroll Reveal */
+    /* Section Container */
     .reveal-section {
       position: relative;
       z-index: 10;
-      opacity: 0;
-      transform: translateY(24px);
-      transition:
-        opacity 0.75s cubic-bezier(0.16, 1, 0.3, 1),
-        transform 0.75s cubic-bezier(0.16, 1, 0.3, 1);
-    }
-
-    .reveal-section.is-visible {
-      opacity: 1;
-      transform: translateY(0);
     }
 
     /* Off-Road & Trails Uploadable Photo Slots */
@@ -508,48 +679,6 @@
       }
     }
 
-    @media (prefers-reduced-motion: no-preference) {
-      @supports ((animation-timeline: view()) and (animation-range: entry)) {
-        .marquee-shell {
-          view-timeline: --marquee-row-tl block;
-        }
-
-        @keyframes pillDescExtend {
-          from {
-            max-height: 0;
-            max-width: 0;
-            margin-top: 0;
-            padding-top: 0;
-            opacity: 0;
-            border-top-color: transparent;
-          }
-          to {
-            max-height: 120px;
-            max-width: 265px;
-            margin-top: 10px;
-            padding-top: 10px;
-            opacity: 1;
-            border-top-color: rgba(255, 255, 255, 0.08);
-          }
-        }
-
-        .project-pill-desc-wrap {
-          animation: pillDescExtend auto linear both;
-          animation-timeline: --marquee-row-tl;
-          animation-range: cover 12% cover 44%;
-        }
-      }
-    }
-
-    .marquee-shell.is-scroll-fallback .project-pill-desc-wrap {
-      max-height: calc(var(--pill-expand, 1) * 120px);
-      max-width: calc(var(--pill-expand, 1) * 265px);
-      margin-top: calc(var(--pill-expand, 1) * 10px);
-      padding-top: calc(var(--pill-expand, 1) * 10px);
-      opacity: var(--pill-expand, 1);
-      border-top-color: rgba(255, 255, 255, calc(var(--pill-expand, 1) * 0.08));
-    }
-
     /* Project Detail Modal (Website Window + Side Description Panel) */
     .project-modal-backdrop {
       position: fixed;
@@ -596,126 +725,23 @@
       }
     }
 
-    /* Section 3: 3D Food Forest Scroll-Zoom Track (Zoom In -> Full-Screen Hold) */
-    .forest-scroll-track {
+    /* Section 3: 3D Food Forest Full-Viewport Slide */
+    .forest-slide {
       position: relative;
       z-index: 10;
-      height: 260vh;
-    }
-
-    .forest-sticky-stage {
-      position: sticky;
-      top: 0;
-      height: 100vh;
-      width: 100%;
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 0;
       overflow: hidden;
     }
 
     .forest-viewport-frame {
-      width: min(1240px, calc(100vw - 28px));
-      height: min(820px, calc(100vh - 28px));
-      border-radius: 24px;
+      width: 100%;
+      height: 100%;
       overflow: hidden;
       position: relative;
       z-index: 12;
       touch-action: pan-y;
-      will-change: transform, opacity;
-    }
-
-    /* Organic Soil / Dirt Descent & Pitch-Black Cavern Veil (Garden -> Dirt -> Black -> Garage Lights) */
-    #forest-dirt-veil {
-      position: absolute;
-      inset: 0;
-      z-index: 14;
-      pointer-events: none;
-      opacity: 0;
-      overflow: hidden;
-      background: #1a1009;
-      will-change: opacity;
-    }
-
-    #forest-dirt-canvas {
-      width: 100%;
-      height: 100%;
-      display: block;
-      transform-origin: center center;
-      will-change: transform;
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      #forest-dirt-canvas {
-        transform: none !important;
-      }
-    }
-
-    #forest-blackout-veil {
-      position: absolute;
-      inset: 0;
-      z-index: 15;
-      pointer-events: none;
-      opacity: 0;
-      background: #000000;
-      will-change: opacity;
-    }
-
-    /* Live 3D Voxel Garage Layer Sitting Directly Behind the Shrinking Garden Window */
-    #garage-stage-layer {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      z-index: 16;
-      background: transparent;
-      opacity: 0;
-      pointer-events: none;
-      will-change: opacity;
-    }
-
-    #garage-stage-layer.is-interactive {
-      pointer-events: auto;
-    }
-
-    .garage-hud-fade {
-      opacity: 0;
-      will-change: opacity;
-    }
-
-    /* 4-Pane Steel Voxel Window Crossbars Overlay During Garden-to-Garage Pull-Back */
-    #forest-window-mullions {
-      position: absolute;
-      inset: 0;
-      z-index: 28;
-      pointer-events: none;
-      opacity: 0;
-      border: 6px solid #1b212d;
-      box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.45);
-      will-change: opacity;
-    }
-
-    #forest-window-mullions::before {
-      content: '';
-      position: absolute;
-      top: 0;
-      bottom: 0;
-      left: 50%;
-      width: 5px;
-      transform: translateX(-50%);
-      background: #1b212d;
-    }
-
-    #forest-window-mullions::after {
-      content: '';
-      position: absolute;
-      left: 0;
-      right: 0;
-      top: 50%;
-      height: 5px;
-      transform: translateY(-50%);
-      background: #1b212d;
     }
 
     #forest-3d-canvas-wrap {
@@ -728,38 +754,13 @@
       transition: filter 0.55s cubic-bezier(0.16, 1, 0.3, 1);
     }
 
-    /* Section 3.5: The Garage — Seamless Plain Black 3D Room */
+    /* Section 4: The Garage — Full-Viewport 3D Room */
     .garage-section {
       position: relative;
       z-index: 12;
       width: 100%;
-      min-height: 100vh;
       background: #000000;
       overflow: hidden;
-      border-top: none;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-    }
-
-    @media (max-width: 767px) {
-      .garage-section {
-        min-height: 0;
-      }
-    }
-
-    /* Smooth gradient bridge dissolving the 3D garage bottom edge into the footer */
-    .garage-footer-bridge {
-      position: relative;
-      z-index: 12;
-      height: clamp(88px, 12vh, 140px);
-      margin-bottom: -40px;
-      pointer-events: none;
-      background: linear-gradient(
-        to bottom,
-        #000000 0%,
-        rgba(3, 5, 10, 0.78) 42%,
-        rgba(3, 5, 10, 0.28) 76%,
-        transparent 100%
-      );
     }
 
     .garage-stage {
@@ -881,18 +882,17 @@
       opacity: 1;
     }
 
-    /* Big Centered Title Overlay ("Bio Engineering Nature") */
+    /* Clean Header Title Overlay ("Bio Engineering Nature") */
     .forest-hero-title-overlay {
       position: absolute;
-      inset: 0;
+      top: 22px;
+      left: 50%;
+      transform: translateX(-50%);
       z-index: 18;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
+      width: calc(100% - 120px);
+      max-width: 640px;
       pointer-events: none;
       text-align: center;
-      will-change: opacity, transform;
     }
 
     /* 3D-Anchored Frosted Glass Dialogue Pointers */

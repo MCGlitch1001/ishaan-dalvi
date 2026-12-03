@@ -1,5 +1,43 @@
 
 
+    </div>
+  </div>
+
+  <!-- Liquid Glass Left & Right Edge Slide Navigation Controls -->
+  <button
+    type="button"
+    id="slide-prev-btn"
+    class="liquid-glass-nav-btn liquid-glass-nav-btn--prev"
+    aria-label="Previous section"
+    aria-disabled="true"
+  >
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <polyline points="15 18 9 12 15 6"></polyline>
+    </svg>
+  </button>
+
+  <button
+    type="button"
+    id="slide-next-btn"
+    class="liquid-glass-nav-btn liquid-glass-nav-btn--next"
+    aria-label="Next section"
+    aria-disabled="false"
+  >
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <polyline points="9 18 15 12 9 6"></polyline>
+    </svg>
+  </button>
+
+  <nav class="slide-dots-nav" aria-label="Section progress">
+    <button type="button" class="slide-dot-btn" data-slide-target="0" aria-label="Go to About Ishaan Dalvi" aria-current="step"><span class="slide-dot-pip" aria-hidden="true"></span></button>
+    <button type="button" class="slide-dot-btn" data-slide-target="1" aria-label="Go to Selected Software"><span class="slide-dot-pip" aria-hidden="true"></span></button>
+    <button type="button" class="slide-dot-btn" data-slide-target="2" aria-label="Go to Bio Engineering Nature"><span class="slide-dot-pip" aria-hidden="true"></span></button>
+    <button type="button" class="slide-dot-btn" data-slide-target="3" aria-label="Go to The Garage"><span class="slide-dot-pip" aria-hidden="true"></span></button>
+    <button type="button" class="slide-dot-btn" data-slide-target="4" aria-label="Go to Contact & Entity Verification"><span class="slide-dot-pip" aria-hidden="true"></span></button>
+  </nav>
+
+  <div id="slide-announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
   <!-- Custom Toast Notification for Clipboard Action -->
   <div id="toast-message" role="status" aria-live="polite" class="vision-glass-compact fixed bottom-6 right-6 z-50 px-4 py-2.5 rounded-full text-[12.5px] text-[#F5F7FA] opacity-0 translate-y-2 pointer-events-none transition-all duration-300">
     Copied ishaan@dalvigroup.co.in
@@ -31,6 +69,262 @@
         return window.loadScriptOnce('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js');
       };
       window.__fullscreen3DCovering = false;
+    })();
+
+    /**
+     * 0.5. VERTICAL FULL-VIEWPORT SLIDESHOW NAVIGATION CONTROLLER
+     * - Wheel / trackpad gesture lock prevents momentum from skipping multiple sections.
+     * - Keyboard (ArrowUp/Down/Left/Right, PageUp/Down, Home/End), touch swipe, and liquid glass buttons.
+     */
+    (function initSlideNavigation() {
+      const viewport = document.getElementById('slides-viewport');
+      const track = document.getElementById('slides-track');
+      const slides = Array.from(document.querySelectorAll('.slide-section'));
+      const prevBtn = document.getElementById('slide-prev-btn');
+      const nextBtn = document.getElementById('slide-next-btn');
+      const dotBtns = Array.from(document.querySelectorAll('.slide-dot-btn'));
+      const announcer = document.getElementById('slide-announcer');
+      const modal = document.getElementById('project-modal');
+      if (!viewport || !track || slides.length === 0) return;
+
+      const totalSlides = slides.length;
+      const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const TRANSITION_LOCK_MS = prefersReducedMotion ? 80 : 720;
+      const GESTURE_IDLE_MS = 180;
+      const DELTA_THRESHOLD = 18;
+
+      let currentIndex = 0;
+      let isTransitioning = false;
+      let gestureLocked = false;
+      let accumulatedDelta = 0;
+      let lastAbsDelta = 0;
+      let transitionTimer = null;
+      let idleTimer = null;
+
+      function isModalOpen() {
+        return Boolean(modal && modal.classList.contains('is-open'));
+      }
+
+      function syncSlideState(announce) {
+        track.style.setProperty('--slide-index', String(currentIndex));
+        viewport.scrollTop = 0;
+
+        slides.forEach((slide, idx) => {
+          const isActive = idx === currentIndex;
+          slide.inert = !isActive;
+          if (isActive) {
+            slide.removeAttribute('aria-hidden');
+          } else {
+            slide.setAttribute('aria-hidden', 'true');
+          }
+        });
+
+        if (prevBtn) {
+          prevBtn.setAttribute('aria-disabled', currentIndex === 0 ? 'true' : 'false');
+        }
+        if (nextBtn) {
+          nextBtn.setAttribute('aria-disabled', currentIndex === totalSlides - 1 ? 'true' : 'false');
+        }
+
+        dotBtns.forEach((btn, idx) => {
+          if (idx === currentIndex) {
+            btn.setAttribute('aria-current', 'step');
+          } else {
+            btn.removeAttribute('aria-current');
+          }
+        });
+
+        if (announce && announcer) {
+          const label = slides[currentIndex].getAttribute('data-slide-label') || `Section ${currentIndex + 1}`;
+          announcer.textContent = `Section ${currentIndex + 1} of ${totalSlides}: ${label}`;
+        }
+
+        window.dispatchEvent(new CustomEvent('slidechange', {
+          detail: { index: currentIndex, total: totalSlides }
+        }));
+      }
+
+      function goTo(targetIndex) {
+        const clamped = Math.max(0, Math.min(totalSlides - 1, targetIndex));
+        if (clamped === currentIndex) return false;
+        currentIndex = clamped;
+        if (slides[currentIndex]) {
+          slides[currentIndex].scrollTop = 0;
+        }
+        isTransitioning = true;
+        clearTimeout(transitionTimer);
+        transitionTimer = setTimeout(() => {
+          isTransitioning = false;
+        }, TRANSITION_LOCK_MS);
+        syncSlideState(true);
+        return true;
+      }
+
+      function next() {
+        return goTo(currentIndex + 1);
+      }
+
+      function prev() {
+        return goTo(currentIndex - 1);
+      }
+
+      function canActiveSlideScroll(dy) {
+        const activeSlide = slides[currentIndex];
+        if (!activeSlide) return false;
+        if (activeSlide.scrollHeight <= activeSlide.clientHeight + 2) return false;
+        if (dy > 0) {
+          return activeSlide.scrollTop + activeSlide.clientHeight < activeSlide.scrollHeight - 2;
+        }
+        if (dy < 0) {
+          return activeSlide.scrollTop > 2;
+        }
+        return false;
+      }
+
+      function handleScrollGesture(rawDeltaY) {
+        if (isModalOpen()) return;
+        const absDelta = Math.abs(rawDeltaY);
+        if (absDelta < 0.5) return;
+
+        clearTimeout(idleTimer);
+        idleTimer = setTimeout(() => {
+          gestureLocked = false;
+          accumulatedDelta = 0;
+          lastAbsDelta = 0;
+        }, GESTURE_IDLE_MS);
+
+        if (gestureLocked) {
+          // Detect a distinct new intentional swipe if inertia was decaying after transition finished
+          if (!isTransitioning && absDelta > Math.max(24, lastAbsDelta * 1.85 + 10)) {
+            gestureLocked = false;
+            accumulatedDelta = 0;
+          } else {
+            lastAbsDelta = Math.min(lastAbsDelta, absDelta);
+            return;
+          }
+        }
+
+        accumulatedDelta += rawDeltaY;
+        lastAbsDelta = absDelta;
+
+        if (Math.abs(accumulatedDelta) >= DELTA_THRESHOLD) {
+          const direction = accumulatedDelta > 0 ? 1 : -1;
+          accumulatedDelta = 0;
+          gestureLocked = true;
+          goTo(currentIndex + direction);
+        }
+      }
+
+      window.addEventListener('wheel', (e) => {
+        if (e.ctrlKey || e.defaultPrevented || isModalOpen()) return;
+        if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+
+        const dy = e.deltaMode === 1
+          ? e.deltaY * 16
+          : (e.deltaMode === 2 ? e.deltaY * window.innerHeight : e.deltaY);
+
+        if (canActiveSlideScroll(dy)) return;
+
+        e.preventDefault();
+        handleScrollGesture(dy);
+      }, { passive: false });
+
+      // Touch swipe navigation for mobile & tablet
+      let touchStartX = null;
+      let touchStartY = null;
+      viewport.addEventListener('touchstart', (e) => {
+        if (isModalOpen() || !e.touches || e.touches.length !== 1) {
+          touchStartX = null;
+          touchStartY = null;
+          return;
+        }
+        touchStartX = e.touches[0].clientX;
+        touchStartY = e.touches[0].clientY;
+      }, { passive: true });
+
+      viewport.addEventListener('touchend', (e) => {
+        if (touchStartX === null || touchStartY === null || isModalOpen()) return;
+        const touch = e.changedTouches && e.changedTouches[0];
+        if (!touch) return;
+        const dx = touch.clientX - touchStartX;
+        const dy = touch.clientY - touchStartY;
+        const in3D = Boolean(e.target && e.target.closest && e.target.closest('#food-forest-section'));
+        touchStartX = null;
+        touchStartY = null;
+
+        if (!in3D && Math.abs(dx) > Math.abs(dy) * 1.15 && Math.abs(dx) > 42) {
+          goTo(currentIndex + (dx < 0 ? 1 : -1));
+        } else if (Math.abs(dy) > Math.abs(dx) * 1.2 && Math.abs(dy) > 42) {
+          const scrollDir = dy < 0 ? 1 : -1;
+          if (!canActiveSlideScroll(scrollDir)) {
+            goTo(currentIndex + scrollDir);
+          }
+        }
+      }, { passive: true });
+
+      // Keyboard navigation (Arrow keys, PageUp/Down, Home/End)
+      function isTextOrWidgetFocused() {
+        const el = document.activeElement;
+        if (!el) return false;
+        const tag = el.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable) {
+          return true;
+        }
+        return Boolean(el.closest('[role="slider"], [role="tablist"], [role="menu"], [role="listbox"]'));
+      }
+
+      function handleNavigationKey(key, eventObj) {
+        if (isModalOpen() || isTextOrWidgetFocused()) return;
+        if (key === 'ArrowDown' || key === 'ArrowRight' || key === 'PageDown') {
+          if (eventObj) eventObj.preventDefault();
+          next();
+        } else if (key === 'ArrowUp' || key === 'ArrowLeft' || key === 'PageUp') {
+          if (eventObj) eventObj.preventDefault();
+          prev();
+        } else if (key === 'Home') {
+          if (eventObj) eventObj.preventDefault();
+          goTo(0);
+        } else if (key === 'End') {
+          if (eventObj) eventObj.preventDefault();
+          goTo(totalSlides - 1);
+        }
+      }
+
+      window.addEventListener('keydown', (e) => {
+        if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
+        handleNavigationKey(e.key, e);
+      });
+
+      if (prevBtn) {
+        prevBtn.addEventListener('click', () => {
+          if (prevBtn.getAttribute('aria-disabled') === 'true') return;
+          prev();
+        });
+      }
+      if (nextBtn) {
+        nextBtn.addEventListener('click', () => {
+          if (nextBtn.getAttribute('aria-disabled') === 'true') return;
+          next();
+        });
+      }
+      dotBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = Number(btn.getAttribute('data-slide-target'));
+          if (!Number.isNaN(target)) goTo(target);
+        });
+      });
+
+      window.__slideNav = {
+        goTo,
+        next,
+        prev,
+        handleScrollGesture,
+        handleNavigationKey,
+        getCurrentIndex: () => currentIndex,
+        getTotalSlides: () => totalSlides
+      };
+
+      syncSlideState(false);
     })();
 
     /**
@@ -163,15 +457,16 @@
         }
       }
 
-      function render(now) {
-        requestAnimationFrame(render);
+      const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      function renderFrame(now) {
         if (document.hidden || window.__fullscreen3DCovering) return;
         if (isMobile && now - lastDraw < 33) return;
         lastDraw = now;
 
-        const time = now * 0.001;
-        const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-        const scrollRatio = window.scrollY / maxScroll;
+        const time = prefersReducedMotion ? 0 : now * 0.001;
+        const nav = window.__slideNav;
+        const scrollRatio = nav ? nav.getCurrentIndex() / Math.max(1, nav.getTotalSlides() - 1) : 0;
 
         ctx.fillStyle = '#050608';
         ctx.fillRect(0, 0, width, height);
@@ -181,7 +476,20 @@
         drawHalftoneBand(bottomDots, time, scrollRatio);
       }
 
-      requestAnimationFrame(render);
+      function render(now) {
+        if (!prefersReducedMotion) {
+          requestAnimationFrame(render);
+        }
+        renderFrame(now);
+      }
+
+      if (prefersReducedMotion) {
+        renderFrame(0);
+        window.addEventListener('slidechange', () => renderFrame(0));
+        window.addEventListener('resize', () => renderFrame(0));
+      } else {
+        requestAnimationFrame(render);
+      }
     })();
 
     /**
@@ -392,6 +700,9 @@
       }
 
       const modal = document.getElementById('project-modal');
+      if (modal && modal.parentElement !== document.body) {
+        document.body.appendChild(modal);
+      }
       const modalWindow = document.getElementById('project-modal-window');
       const modalCloseBtn = document.getElementById('modal-close-btn');
       const modalUrlBar = document.getElementById('modal-url-bar');
@@ -545,73 +856,10 @@
 
       populateInfiniteTrack('marquee-built', BUILT_PROJECTS);
       populateInfiniteTrack('marquee-collab', COLLAB_PROJECTS);
-
-      if (!CSS.supports('(animation-timeline: view()) and (animation-range: entry)') &&
-          window.matchMedia('(prefers-reduced-motion: no-preference)').matches) {
-        const shells = Array.from(document.querySelectorAll('.marquee-shell'));
-        if (shells.length) {
-          shells.forEach((shell) => {
-            shell.classList.add('is-scroll-fallback');
-            shell.style.setProperty('--pill-expand', '0');
-          });
-
-          const updatePillExpansion = () => {
-            const vh = window.innerHeight || 1;
-            shells.forEach((shell) => {
-              const rect = shell.getBoundingClientRect();
-              const coverRange = vh + rect.height;
-              const coverProgress = coverRange > 0 ? (vh - rect.top) / coverRange : 1;
-              const t = Math.min(1, Math.max(0, (coverProgress - 0.12) / 0.32));
-              shell.style.setProperty('--pill-expand', t.toFixed(3));
-            });
-          };
-
-          updatePillExpansion();
-          window.addEventListener('scroll', updatePillExpansion, { passive: true });
-          window.addEventListener('resize', updatePillExpansion, { passive: true });
-        }
-      }
     })();
 
     /**
-     * 4. SCROLL REVEAL & HERO SUBTLE PARALLAX
-     */
-    (function initScrollReveals() {
-      const sections = document.querySelectorAll('.reveal-section');
-      const observer = new IntersectionObserver(
-        (entries) => {
-          entries.forEach((entry) => {
-            if (entry.isIntersecting) {
-              entry.target.classList.add('is-visible');
-            }
-          });
-        },
-        { threshold: 0.1 }
-      );
-      sections.forEach((s) => observer.observe(s));
-
-      const heroCard = document.getElementById('hero-card');
-      const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      if (heroCard && !prefersReducedMotion) {
-        let heroTicking = false;
-        window.addEventListener('scroll', () => {
-          if (heroTicking) return;
-          heroTicking = true;
-          requestAnimationFrame(() => {
-            heroTicking = false;
-            const y = window.scrollY;
-            if (y < window.innerHeight) {
-              const p = y / window.innerHeight;
-              heroCard.style.transform = `translateY(${y * 0.1}px) scale(${1 - p * 0.025})`;
-              heroCard.style.opacity = Math.max(1 - p * 1.1, 0);
-            }
-          });
-        }, { passive: true });
-      }
-    })();
-
-    /**
-     * 5. FOOTER CLIPBOARD COPY WITH CUSTOM MESSAGE TOAST
+     * 4. FOOTER CLIPBOARD COPY WITH CUSTOM MESSAGE TOAST
      */
     (function initFooterCopy() {
       const btn = document.getElementById('copy-email-btn');
@@ -667,97 +915,28 @@
       const trackSection = document.getElementById('food-forest-section');
       if (!trackSection) return;
       let booted = false;
-      const bootObserver = new IntersectionObserver((entries) => {
-        if (booted || !entries[0].isIntersecting) return;
-        booted = true;
-        bootObserver.disconnect();
-        window.ensureThreeJS().then(() => {
-          initDetailedFoodForest3D();
-        }).catch((err) => console.error('Failed to lazy-load Three.js:', err));
-      }, { rootMargin: '600px 0px' });
-      bootObserver.observe(trackSection);
+      function tryBoot() {
+        if (booted) return;
+        const idx = window.__slideNav ? window.__slideNav.getCurrentIndex() : 0;
+        if (idx >= 1) {
+          booted = true;
+          window.removeEventListener('slidechange', tryBoot);
+          window.ensureThreeJS().then(() => {
+            initDetailedFoodForest3D();
+          }).catch((err) => console.error('Failed to lazy-load Three.js:', err));
+        }
+      }
+      window.addEventListener('slidechange', tryBoot);
+      tryBoot();
     })();
 
     function initDetailedFoodForest3D() {
       const mount = document.getElementById('forest-3d-canvas-wrap');
-      const stickyStage = document.getElementById('forest-sticky-stage');
-      const viewportFrame = document.getElementById('forest-viewport-frame');
-      const dirtVeil = document.getElementById('forest-dirt-veil');
-      const dirtCanvas = document.getElementById('forest-dirt-canvas');
-      const blackoutVeil = document.getElementById('forest-blackout-veil');
-      const garageStageLayer = document.getElementById('garage-stage-layer');
       const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-      // Generate rich organic dark soil/loam texture once for the Garden -> Dirt -> Black transition
-      if (dirtCanvas) {
-        const dCtx = dirtCanvas.getContext('2d');
-        const dw = 512;
-        const dh = 512;
-        dirtCanvas.width = dw;
-        dirtCanvas.height = dh;
-
-        // Deep rich topsoil-to-subsoil vertical gradient
-        const baseGrad = dCtx.createLinearGradient(0, 0, 0, dh);
-        baseGrad.addColorStop(0.00, '#3a2314');
-        baseGrad.addColorStop(0.32, '#2a180d');
-        baseGrad.addColorStop(0.72, '#1b0f08');
-        baseGrad.addColorStop(1.00, '#0d0704');
-        dCtx.fillStyle = baseGrad;
-        dCtx.fillRect(0, 0, dw, dh);
-
-        // Deterministic PRNG for organic soil clods, humus flecks, and fine mineral grains
-        let seed = 1337;
-        const rand = () => {
-          seed = (seed * 16807) % 2147483647;
-          return (seed - 1) / 2147483646;
-        };
-
-        // Soft organic soil strata bands
-        for (let s = 0; s < 26; s++) {
-          const sy = rand() * dh;
-          const sh = 14 + rand() * 38;
-          dCtx.fillStyle = rand() > 0.5 ? 'rgba(64, 39, 22, 0.16)' : 'rgba(14, 8, 4, 0.22)';
-          dCtx.beginPath();
-          dCtx.ellipse(rand() * dw, sy, 90 + rand() * 190, sh * 0.5, (rand() - 0.5) * 0.18, 0, Math.PI * 2);
-          dCtx.fill();
-        }
-
-        // Rich soil granules & loam particles
-        for (let i = 0; i < 4200; i++) {
-          const x = rand() * dw;
-          const y = rand() * dh;
-          const r = 0.7 + rand() * 2.4;
-          const tone = rand();
-          if (tone < 0.35) {
-            dCtx.fillStyle = 'rgba(16, 9, 5, 0.48)';
-          } else if (tone < 0.72) {
-            dCtx.fillStyle = 'rgba(72, 44, 24, 0.34)';
-          } else if (tone < 0.92) {
-            dCtx.fillStyle = 'rgba(96, 61, 35, 0.26)';
-          } else {
-            // Subtle warm mineral / organic rootlet speck
-            dCtx.fillStyle = 'rgba(138, 96, 58, 0.22)';
-          }
-          dCtx.beginPath();
-          dCtx.arc(x, y, r, 0, Math.PI * 2);
-          dCtx.fill();
-        }
-
-        // Subtle vignette so edges feel deep and enveloping
-        const vig = dCtx.createRadialGradient(dw * 0.5, dh * 0.5, dw * 0.18, dw * 0.5, dh * 0.5, dw * 0.74);
-        vig.addColorStop(0, 'rgba(0, 0, 0, 0)');
-        vig.addColorStop(1, 'rgba(5, 3, 2, 0.62)');
-        dCtx.fillStyle = vig;
-        dCtx.fillRect(0, 0, dw, dh);
-      }
       const loadingOverlay = document.getElementById('forest-loading-overlay');
       const cavern2DCanvas = document.getElementById('ant-cavern-2d-canvas');
       const transitionVeil = document.getElementById('forest-view-transition-veil');
       const trackSection = document.getElementById('food-forest-section');
-      const heroTitleOverlay = document.getElementById('forest-hero-title');
-      const scrollHint = document.getElementById('forest-scroll-hint');
-      const garageCue = document.getElementById('forest-garage-cue');
-      const zoomBar = document.getElementById('forest-zoom-bar');
       const focusCard = document.getElementById('hotspot-focus-card');
       const focusTitle = document.getElementById('focus-card-title');
       const focusDesc = document.getElementById('focus-card-desc');
@@ -2101,82 +2280,34 @@
       }
       window.addEventListener('resize', resize3D);
 
-      // Curved Cubic-Bezier Scroll-Zoom Path from 3/4 Aerial Overview to Eye-Level 1st-Person POV
-      const P0_POS = new THREE.Vector3(0, 22.5, 31.0);
-      const P1_POS = new THREE.Vector3(0, 14.5, 20.5);
-      const P2_POS = new THREE.Vector3(0, 4.2, 11.2);
+      // Static 1st-Person Clearing Camera Anchor (no scroll-triggered zoom/dirt/blackout)
       const P3_POS = new THREE.Vector3(0, 1.75, 5.85);
-
-      const LOOK_START = new THREE.Vector3(0, 0.5, 0);
       const LOOK_END = new THREE.Vector3(0, 1.65, -2.5);
 
-      function evalCubicBezier(p0, p1, p2, p3, t, out) {
-        const inv = 1 - t;
-        const b0 = inv * inv * inv;
-        const b1 = 3 * inv * inv * t;
-        const b2 = 3 * inv * t * t;
-        const b3 = t * t * t;
-        out.set(
-          b0 * p0.x + b1 * p1.x + b2 * p2.x + b3 * p3.x,
-          b0 * p0.y + b1 * p1.y + b2 * p2.y + b3 * p3.y,
-          b0 * p0.z + b1 * p1.z + b2 * p2.z + b3 * p3.z
-        );
-        return out;
-      }
-
-      const currentCamPos = P0_POS.clone();
-      const currentLookAt = LOOK_START.clone();
-      const targetCamPos = P0_POS.clone();
-      const targetLookAt = LOOK_START.clone();
-      const baseLookAt = LOOK_START.clone();
+      const currentCamPos = P3_POS.clone();
+      const currentLookAt = LOOK_END.clone();
+      const targetCamPos = P3_POS.clone();
+      const targetLookAt = LOOK_END.clone();
       const projVec = new THREE.Vector3();
 
-      function getScrollProgress() {
-        const rect = trackSection.getBoundingClientRect();
-        const scrollable = rect.height - window.innerHeight;
-        if (scrollable <= 0) return 0;
-        return clampVal(-rect.top / scrollable, 0, 1);
-      }
-
-      function easeInOutCubic(t) {
-        return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-      }
-
-      // Pause 3D Garden & Garage loops whenever off-screen or tab hidden to save mobile battery & GPU
-      const garageIframe = garageStageLayer ? garageStageLayer.querySelector('iframe') : null;
-      let lastGarageVisible = null;
-      function setGarageIframeActive(active) {
-        if (lastGarageVisible === active) return;
-        lastGarageVisible = active;
-        if (garageIframe && garageIframe.contentWindow) {
-          garageIframe.contentWindow.postMessage({ type: 'garage-visibility', visible: active }, '*');
-        }
-      }
-      if (garageIframe) {
-        garageIframe.addEventListener('load', () => {
-          if (garageIframe.contentWindow) {
-            garageIframe.contentWindow.postMessage({ type: 'garage-visibility', visible: Boolean(lastGarageVisible) }, '*');
-          }
-        });
-      }
-
-      let isForestInView = true;
+      let isForestInView = (window.__slideNav ? window.__slideNav.getCurrentIndex() === 2 : false);
       let forestRafId = null;
       let lastFrameTime = performance.now();
-      let smoothedProgress = getScrollProgress();
 
-      const forestVisObserver = new IntersectionObserver((entries) => {
-        isForestInView = entries[0].isIntersecting;
-        if (!isForestInView) {
-          window.__fullscreen3DCovering = false;
-          setGarageIframeActive(false);
-        } else if (!document.hidden && forestRafId === null) {
+      function syncForestSlideActivity() {
+        const active = (window.__slideNav ? window.__slideNav.getCurrentIndex() === 2 : false);
+        isForestInView = active;
+        window.__fullscreen3DCovering = active;
+        if (!active && activeHotspotKey !== null) {
+          resetHotspotFocus();
+        }
+        if (active && !document.hidden && forestRafId === null) {
           lastFrameTime = performance.now();
           forestRafId = requestAnimationFrame(animateForest);
         }
-      }, { rootMargin: '160px 0px' });
-      forestVisObserver.observe(trackSection);
+      }
 
+      window.addEventListener('slidechange', syncForestSlideActivity);
       document.addEventListener('visibilitychange', () => {
         if (!document.hidden && isForestInView && forestRafId === null) {
           lastFrameTime = performance.now();
@@ -2193,7 +2324,7 @@
 
         const dt = Math.min((now - lastFrameTime) * 0.001, 0.05);
         lastFrameTime = now;
-        const time = now * 0.001;
+        const time = prefersReducedMotion ? 0 : now * 0.001;
 
         // 1. Animate Foraging Ants & Gentle Fruit Sway in Overview Clearing
         for (let i = 0; i < ants.length; i++) {
@@ -2237,121 +2368,25 @@
         dustMotes.position.y = Math.sin(time * 0.55) * 0.16;
         dustMotes.rotation.y = time * 0.025;
 
-        // 3. 4-Phase Scroll Track (Zoom into 3D garden -> 1st-person clearing -> Transform into Dirt -> Fade to Black):
-        //    0.00..0.34: Zoom into 3D garden from centered VisionOS card
-        //    0.34..0.62: Full-screen 1st-person clearing hold with hotspots
-        //    0.62..0.82: Camera pitches down into forest floor & transforms into rich dark dirt
-        //    0.80..0.96: Dirt fades smoothly to pure pitch black (#000000) before entering The Garage
-        const rawProgress = getScrollProgress();
-        if (prefersReducedMotion) {
-          smoothedProgress = rawProgress;
-        } else {
-          smoothedProgress = THREE.MathUtils.damp(smoothedProgress, rawProgress, 7.5, dt);
-          if (Math.abs(smoothedProgress - rawProgress) < 0.0004) smoothedProgress = rawProgress;
-        }
-
-        const zoomLinear = clampVal(smoothedProgress / 0.34, 0, 1);
-        const zoomT = easeInOutCubic(zoomLinear);
-        const dirtLinear = clampVal((smoothedProgress - 0.62) / 0.20, 0, 1);
-        const dirtT = easeInOutCubic(dirtLinear);
-        const blackLinear = clampVal((smoothedProgress - 0.80) / 0.16, 0, 1);
-        const blackT = easeInOutCubic(blackLinear);
-        const isBlackoutReached = blackLinear >= 0.99;
-
-        if (stickyStage) {
-          stickyStage.style.backgroundColor = smoothedProgress >= 0.62 ? '#000000' : 'transparent';
-        }
-        if (dirtVeil) {
-          dirtVeil.style.opacity = isBlackoutReached ? '0' : dirtT.toFixed(3);
-        }
-        if (dirtCanvas && !prefersReducedMotion) {
-          const dirtScale = 1.02 + dirtT * 0.14 + blackT * 0.06;
-          dirtCanvas.style.transform = `scale(${dirtScale.toFixed(3)})`;
-        }
-        if (blackoutVeil) {
-          blackoutVeil.style.opacity = (isBlackoutReached ? 1 : blackT).toFixed(3);
-        }
-
-        if (viewportFrame) {
-          const screenW = window.innerWidth;
-          const screenH = window.innerHeight;
-          const pad = screenW >= 640 ? 40 : 28;
-          const startW = Math.min(1240, screenW - pad);
-          const startH = Math.min(820, screenH - pad);
-          const startRadius = screenW >= 640 ? 28 : 24;
-
-          if (smoothedProgress >= 0.34) {
-            viewportFrame.style.width = `${screenW}px`;
-            viewportFrame.style.height = `${screenH}px`;
-            viewportFrame.style.transform = '';
-            viewportFrame.style.borderRadius = '0px';
-            viewportFrame.style.borderColor = 'transparent';
-            viewportFrame.style.opacity = isBlackoutReached ? '0' : '1';
-            viewportFrame.style.pointerEvents = (dirtLinear > 0.05 || isBlackoutReached) ? 'none' : 'auto';
-          } else {
-            const curW = startW + (screenW - startW) * zoomT;
-            const curH = startH + (screenH - startH) * zoomT;
-            const curR = startRadius * (1 - zoomT);
-
-            viewportFrame.style.width = `${curW.toFixed(1)}px`;
-            viewportFrame.style.height = `${curH.toFixed(1)}px`;
-            viewportFrame.style.transform = '';
-            viewportFrame.style.borderRadius = `${curR.toFixed(1)}px`;
-            viewportFrame.style.borderColor = zoomT > 0.96 ? 'transparent' : '';
-            viewportFrame.style.opacity = '1';
-            viewportFrame.style.pointerEvents = 'auto';
-          }
-          window.__fullscreen3DCovering = zoomT > 0.96;
-        }
-
-        if (heroTitleOverlay) {
-          const titleFade = 1 - clampVal(smoothedProgress / 0.18, 0, 1);
-          heroTitleOverlay.style.opacity = titleFade.toFixed(3);
-          heroTitleOverlay.style.transform = `translateY(${(-Math.min(smoothedProgress, 0.25) * 140).toFixed(1)}px) scale(${(1 - Math.min(smoothedProgress, 0.25) * 0.24).toFixed(3)})`;
-        }
-
-        if (zoomBar) {
-          zoomBar.style.width = `${Math.round(zoomT * 100)}%`;
-        }
-        if (scrollHint) {
-          scrollHint.style.opacity = (smoothedProgress >= 0.32 || activeHotspotKey !== null) ? '0' : '1';
-        }
-        if (garageCue) {
-          garageCue.style.opacity = (smoothedProgress >= 0.40 && rawProgress <= 0.62 && activeHotspotKey === null) ? '1' : '0';
-        }
-
-        if ((rawProgress < 0.32 || rawProgress > 0.62) && activeHotspotKey !== null) {
-          resetHotspotFocus();
-        }
-
-        // 4. Smoothly Damp Look-Around Offsets
-        const activeTargetYaw = (activeHotspotKey === null && zoomT > 0.75 && dirtLinear < 0.05) ? targetYawOffset : 0;
-        const activeTargetPitch = (activeHotspotKey === null && zoomT > 0.75 && dirtLinear < 0.05) ? targetPitchOffset : 0;
+        // 3. Smoothly Damp Look-Around Offsets
+        const activeTargetYaw = (activeHotspotKey === null) ? targetYawOffset : 0;
+        const activeTargetPitch = (activeHotspotKey === null) ? targetPitchOffset : 0;
 
         smoothedYawOffset = THREE.MathUtils.damp(smoothedYawOffset, activeTargetYaw, 4.5, dt);
         smoothedPitchOffset = THREE.MathUtils.damp(smoothedPitchOffset, activeTargetPitch, 4.5, dt);
 
-        // 5. Compute Target Camera Position & LookAt (gently pitch down into the soil during dirt descent)
+        // 4. Compute Target Camera Position & LookAt
         if (activeHotspotKey && activeHotspotKey !== 'anthills' && HOTSPOTS[activeHotspotKey]) {
           const spot = HOTSPOTS[activeHotspotKey];
           targetCamPos.copy(spot.closeCamPos);
           targetLookAt.copy(spot.closeLookAt);
         } else {
-          evalCubicBezier(P0_POS, P1_POS, P2_POS, P3_POS, zoomT, targetCamPos);
-          baseLookAt.lerpVectors(LOOK_START, LOOK_END, zoomT);
-
-          if (dirtT > 0) {
-            targetCamPos.y -= dirtT * 1.18;
-            baseLookAt.y -= dirtT * 3.85;
-          }
-
-          const forwardDist = targetCamPos.distanceTo(baseLookAt);
-          const lookInfluence = clampVal((zoomT - 0.75) / 0.25, 0, 1) * (1 - dirtT);
-
+          targetCamPos.copy(P3_POS);
+          const forwardDist = P3_POS.distanceTo(LOOK_END);
           targetLookAt.set(
-            baseLookAt.x + Math.sin(smoothedYawOffset) * forwardDist * lookInfluence,
-            baseLookAt.y + Math.sin(smoothedPitchOffset) * forwardDist * lookInfluence,
-            baseLookAt.z - (1 - Math.cos(smoothedYawOffset)) * forwardDist * 0.35 * lookInfluence
+            LOOK_END.x + Math.sin(smoothedYawOffset) * forwardDist,
+            LOOK_END.y + Math.sin(smoothedPitchOffset) * forwardDist,
+            LOOK_END.z - (1 - Math.cos(smoothedYawOffset)) * forwardDist * 0.35
           );
         }
 
@@ -2366,8 +2401,8 @@
         camera.position.copy(currentCamPos);
         camera.lookAt(currentLookAt);
 
-        // 6. Project 4 Frosted-Glass Dialogue Pointers during the Full-Screen Hold
-        const showPointers = (rawProgress >= 0.34 && rawProgress <= 0.62) && (activeHotspotKey === null);
+        // 5. Project 4 Frosted-Glass Dialogue Pointers
+        const showPointers = (activeHotspotKey === null);
         const viewW = window.innerWidth;
         const viewH = window.innerHeight;
 
@@ -2401,50 +2436,44 @@
           el.classList.add('is-active');
         });
 
-        // Skip rendering the 3D garden once fully blacked out to save GPU
-        if (!is2DCavernActive && !isBlackoutReached) {
+        if (!is2DCavernActive) {
           renderer.render(scene, camera);
         }
       }
 
-      forestRafId = requestAnimationFrame(animateForest);
+      syncForestSlideActivity();
     }
 
     // Garage section is embedded via iframe (garage.html) inside #garage-section.
-    // Drive its lights-on sequence as it enters view out of the pitch-black garden exit,
-    // and forward wheel scroll events from the iframe so the user can scroll past it.
-    (function syncGarageLightsOnScroll() {
+    // Activate its lights and render loop when on the Garage slide, and forward wheel/key/swipe events.
+    (function syncGarageSlideState() {
       const garageSection = document.getElementById('garage-section');
       const garageIframe = garageSection ? garageSection.querySelector('iframe') : null;
       if (!garageSection || !garageIframe) return;
 
-      let lastSentLevel = -1;
-      function updateGarageLights() {
-        const rect = garageSection.getBoundingClientRect();
-        const vh = window.innerHeight || 1;
-        // 0 when garage top is at/below 88% viewport height; 1 when garage top reaches 18% viewport height
-        const raw = (vh * 0.88 - rect.top) / (vh * 0.70);
-        const level = Math.max(0, Math.min(1, raw));
-        if (Math.abs(level - lastSentLevel) > 0.004) {
-          lastSentLevel = level;
-          try {
-            garageIframe.contentWindow.postMessage({ type: 'garage-lights', level }, '*');
-          } catch (_) {}
-        }
+      function updateGarageSlide() {
+        const isActive = window.__slideNav ? window.__slideNav.getCurrentIndex() === 3 : false;
+        try {
+          if (garageIframe.contentWindow) {
+            garageIframe.contentWindow.postMessage({ type: 'garage-visibility', visible: isActive }, '*');
+            garageIframe.contentWindow.postMessage({ type: 'garage-lights', level: isActive ? 1 : 0 }, '*');
+          }
+        } catch (_) {}
       }
 
-      window.addEventListener('scroll', updateGarageLights, { passive: true });
-      window.addEventListener('resize', updateGarageLights, { passive: true });
-      garageIframe.addEventListener('load', () => {
-        lastSentLevel = -1;
-        updateGarageLights();
-      });
-      updateGarageLights();
+      window.addEventListener('slidechange', updateGarageSlide);
+      garageIframe.addEventListener('load', updateGarageSlide);
+      updateGarageSlide();
     })();
 
     window.addEventListener('message', (e) => {
-      if (e.data && e.data.type === 'garage-scroll' && typeof e.data.deltaY === 'number') {
-        window.scrollBy({ top: e.data.deltaY, left: 0, behavior: 'instant' });
+      if (!e.data || !window.__slideNav) return;
+      if (e.data.type === 'garage-scroll' && typeof e.data.deltaY === 'number') {
+        window.__slideNav.handleScrollGesture(e.data.deltaY);
+      } else if (e.data.type === 'garage-keydown' && typeof e.data.key === 'string') {
+        window.__slideNav.handleNavigationKey(e.data.key, null);
+      } else if (e.data.type === 'garage-navigate' && typeof e.data.direction === 'number') {
+        window.__slideNav.goTo(window.__slideNav.getCurrentIndex() + e.data.direction);
       }
     });
   </script>
