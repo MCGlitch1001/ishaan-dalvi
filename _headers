@@ -1,5 +1,5 @@
 # Cloudflare Pages Headers Configuration
-# Optimized for Generative Engine Optimization (GEO), security, and asset caching
+# Optimized for Generative Engine Optimization (GEO), AEO, GSC, security, and asset caching
 
 /*
   X-Content-Type-Options: nosniff
@@ -7,18 +7,32 @@
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=()
 
-# HTML Pages - Always revalidate to serve freshest content
+# HTML Pages - Always revalidate to serve freshest content & advertise llms.txt
 /
   Cache-Control: public, max-age=0, must-revalidate
+  Link: <https://ishaan.dalvigroup.co.in/llms.txt>; rel="alternate"; type="text/markdown", <https://ishaan.dalvigroup.co.in/llms-full.txt>; rel="alternate"; type="text/plain"
 
 /*.html
   Cache-Control: public, max-age=0, must-revalidate
 
-# Machine-Readable AI Context File (llms.txt)
+# Machine-Readable AI Context Files (llms.txt, llms-full.txt, facts.md)
 # CORS * allows AI search engines, agents, and local LLMs to parse context without CORS restrictions
 /llms.txt
   Content-Type: text/plain; charset=utf-8
   Access-Control-Allow-Origin: *
+  X-Robots-Tag: all
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+
+/llms-full.txt
+  Content-Type: text/plain; charset=utf-8
+  Access-Control-Allow-Origin: *
+  X-Robots-Tag: all
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+
+/facts.md
+  Content-Type: text/markdown; charset=utf-8
+  Access-Control-Allow-Origin: *
+  X-Robots-Tag: all
   Cache-Control: public, max-age=3600, stale-while-revalidate=86400
 
 # High-resolution media assets

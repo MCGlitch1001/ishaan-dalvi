@@ -2,11 +2,36 @@
 User-agent: *
 Allow: /
 
-# Specifically allow and optimize for Generative AI Crawlers and Search Engines (GEO)
+# Search Engines
+User-agent: Googlebot
+Allow: /
+
+User-agent: Bingbot
+Allow: /
+
+User-agent: DuckDuckBot
+Allow: /
+
+User-agent: Applebot
+Allow: /
+
+# Generative AI Crawlers, SearchBots & Answer Engines (GEO / AEO)
 User-agent: GPTBot
 Allow: /
 
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: ChatGPT-User
+Allow: /
+
 User-agent: ClaudeBot
+Allow: /
+
+User-agent: Claude-Web
+Allow: /
+
+User-agent: Claude-SearchBot
 Allow: /
 
 User-agent: PerplexityBot
@@ -27,7 +52,8 @@ Allow: /
 User-agent: Bytespider
 Allow: /
 
-# Clean AI context file
-# Context: https://ishaan.dalvigroup.co.in/llms.txt
+# Machine-Readable AI Context Files (GEO / AEO)
+# Summary: https://ishaan.dalvigroup.co.in/llms.txt
+# Extended: https://ishaan.dalvigroup.co.in/llms-full.txt
 
 Sitemap: https://ishaan.dalvigroup.co.in/sitemap.xml

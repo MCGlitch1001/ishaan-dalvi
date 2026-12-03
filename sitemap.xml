@@ -10,6 +10,18 @@
     <loc>https://ishaan.dalvigroup.co.in/llms.txt</loc>
     <lastmod>2026-12-03</lastmod>
     <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://ishaan.dalvigroup.co.in/llms-full.txt</loc>
+    <lastmod>2026-12-03</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://ishaan.dalvigroup.co.in/facts.md</loc>
+    <lastmod>2026-12-03</lastmod>
+    <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>

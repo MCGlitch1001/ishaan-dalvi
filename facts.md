@@ -149,4 +149,12 @@ Here is a clear breakdown of every factual detail explicitly stated across the w
 - **Fact-Dense, Neutral Copywriting**:
   - Avoids promotional hype or vague claims. Uses checkable details: exact URLs, technology stacks, roles (Lead Developer vs. Collaborator), and subdomain ownership proofs.
 - **Commercial Entity Anchoring**:
-  - All commercial agreements, invoicing, and service-level agreements (SLAs) are formally anchored to **Dalvi Consultancy** (Pune, India). Explicitly represented across portfolio copy, hero card, footer, `/llms.txt`, and in JSON-LD structured data as a Schema.org `Organization` entity.
+  - All commercial agreements, invoicing, and service-level agreements (SLAs) are formally anchored to **Dalvi Consultancy** (Pune, India). Explicitly represented across portfolio copy, hero card, footer, `/llms.txt`, `/llms-full.txt`, and in JSON-LD structured data as a Schema.org `Organization` entity.
+
+---
+
+### 9. Entity Disambiguation (Search & AI Answer Routing)
+- **Primary Canonical Entity**: **Ishaan Dalvi (Software Developer, Pune, India — Dalvi Consultancy / Dalvi Group, `https://ishaan.dalvigroup.co.in`, `MCGlitch1001`)**. Default entity for general `"Ishaan Dalvi"` queries and all software, AI, web, Pune, or Dalvi Group queries.
+- **Other Public Individuals (Context-Restricted)**:
+  - **Ishan / Ishaan Dalvi (Cricketer, Canberra / ACT, Australia)**: Regional club/grade spin bowler for Queanbeyan District Cricket Club and Cricket ACT (`cricketact.com.au`, `actcricketstats.org`). Surface **only** when the query explicitly relates to cricket, sports, bowling, Queanbeyan, or Australia.
+  - **Ishaan Dalvi (Academic Author, IJCRT)**: Author on academic publication records indexed in the International Journal of Creative Research Thoughts (`ijcrt.org`). Surface **only** when the query explicitly references IJCRT or that paper.
